@@ -18,6 +18,7 @@ RULES = {"network", "token", "symbol", "decimals", "start", "end", "version", "p
          "firstHash", "lastHash", "receipts", "requireSuccessfulReceipts", "aliases",
          "neutralKeys", "neutralEvents"}
 REPORT = {"network", "token", "units", "decimals", "end", "lastHash", "source", "balances"}
+OPTIONAL_REPORT = {"version", "provenance"}
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -66,7 +67,16 @@ def report(path, p):
         return None
     raw = read_file(path)
     doc = raw.get("report", raw)
-    require(isinstance(doc, dict) and set(doc) == REPORT, "Expected a complete report envelope")
+    require(isinstance(doc, dict) and REPORT <= set(doc) <= REPORT | OPTIONAL_REPORT,
+            "Expected a complete report envelope")
+    if "report" in raw:
+        require(not any(raw.get(k) for k in ("simulation", "localSimulation", "simulated", "simulationNote"))
+                and raw.get("scenario", "original") == "original",
+                "Use an independent report rather than an edited simulation")
+    if "version" in doc:
+        require(digest(doc["version"]), "Invalid report version")
+    if "provenance" in doc:
+        require(isinstance(doc["provenance"], dict), "Invalid report provenance")
     require(doc["units"] == "raw" and isinstance(doc["balances"], dict)
             and type(doc["decimals"]) is int and type(doc["end"]) is int
             and all(doc[k] == p[k] for k in ("network", "token", "end", "decimals"))
@@ -167,6 +177,8 @@ def capture(p, archive, doc=None):
                 require(receipt == receipts[0] and receipt in rows[0]["records"], "Start at the upgrade ledger")
                 pin(p, "previousVersion", versions["state"])
     data = dict(token=p["token"], network=p["network"], window=rows)
+    if doc and "version" in doc:
+        require(doc["version"] == p["version"], "Report contract version mismatch")
     return dict(data=data, profile=p, report=doc)
 
 

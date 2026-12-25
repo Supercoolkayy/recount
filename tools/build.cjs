@@ -37,7 +37,13 @@ for (const [key, item] of Object.entries(cases)) {
   if (r.state !== expected[key])
     throw Error(key + " " + r.state + " " + r.reason);
 }
-const data = { cases, run: json("evidence/testnet/run.json") };
+const upstreamReport = json("integrations/wallet-backend/replay/results.json").cases.hitz;
+const studio = require("../web/scenarios.js");
+const replay = studio.readInput(JSON.stringify(upstreamReport), cases.hitz).reviewed;
+const stale = R.review(studio.missedPayment(cases.standard));
+if (replay.state !== "REVIEW" || replay.gate.pass || stale.state !== "REVIEW" || stale.gate.pass)
+  throw Error("Unexpected upstream or missed payment outcome");
+const data = { cases, upstreamReport, run: json("evidence/testnet/run.json") };
 const parts = {
   FONT: fs.readFileSync(path.join(base, "web/Inter.woff2")).toString("base64"),
   HERO: fs
@@ -62,7 +68,7 @@ if (process.argv.includes("--check")) {
   fs.writeFileSync(output, html);
 }
 console.log(
-  "Validated 5 built-in cases. Single-file application " +
+  "Validated 7 built-in cases. Single-file application " +
     Buffer.byteLength(html) +
     " bytes.",
 );
