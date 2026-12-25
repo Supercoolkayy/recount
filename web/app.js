@@ -110,6 +110,10 @@
       base = R.review(next);
     if (base.state === "INCOMPLETE") throw Error(base.reason);
     active = k;
+    // Link only to built-in examples. Keep imported accounts and adjustments local.
+    const route = Object.keys(sharedCases).find((hash) => sharedCases[hash] === k) || "#app";
+    if (location.hash !== route && location.protocol !== "file:")
+      history.replaceState(null, "", route);
     bundle = next;
     p = bundle.profile;
     original = base;
@@ -180,7 +184,9 @@
     if (r.state === "MATCH")
       return [
         "Balances match",
-        mode === "mapped"
+        mode === "mapped" && active === "upstream"
+          ? "Starting with the stored opening balance makes both accounts match. This local replay still needs an operator report for release."
+          : mode === "mapped"
           ? "Counting the opening balance brings the local replay in line with Stellar. The release check still needs an operator report."
           : `The reported totals agree with Stellar for ${r.holders.length === 1 ? "this account" : r.holders.length === 2 ? "both accounts" : `all ${r.holders.length} accounts`}. ${r.gate.pass ? "The operator attested to this snapshot. Verify its source separately." : "This comparison alone can’t clear the release check."}`,
       ];
@@ -221,6 +227,11 @@
       return [
         title,
         "The difference doesn’t match the opening balance. Check the report against the transaction history.",
+      ];
+    if (active === "upstream" && mode === "original")
+      return [
+        title,
+        "Stellar’s wallet processor started at zero in this replay. The sender already held HITZ. Rebuild from that opening balance to see the difference.",
       ];
     if (active === "legacy" && mode === "original")
       return [
@@ -495,7 +506,7 @@
     if (active === "missed")
       return "The standard Testnet receipts are unchanged. The simulated wallet kept its balances from before the last payment.";
     if (active === "upstream")
-      return `The wallet-backend SEP-41 processor replayed these events from zero in isolation. The result cannot establish what a live wallet showed or clear a release. ${link(repo + "/tree/main/integrations/wallet-backend/replay", "Reproduce the replay")}`;
+      return `We ran Stellar’s SEP-41 processor twice on the same 197 ledgers. Starting at zero produced this gap. Starting with the recorded balance matched both holders. These are isolated runs. A live wallet may have a different history. ${link(repo + "/tree/main/integrations/wallet-backend/replay", "Reproduce both runs")}`;
     if (Studio.reportLabel(bundle) === "Isolated replay")
       return "These totals come from an isolated replay. They can test the arithmetic, but they cannot establish what a live wallet showed or clear the release check.";
     if (
@@ -585,7 +596,8 @@
       $("mediaerror").hidden = false;
     };
   }
-  const onApp = () => location.hash === "#app";
+  const sharedCases = { "#upstream": "upstream", "#missed-payment": "missed" };
+  const onApp = () => location.hash === "#app" || Object.hasOwn(sharedCases, location.hash);
   function routing() {
     const open = onApp();
     $("modal").close();
@@ -595,7 +607,8 @@
     document.title = open
       ? "Recount — Balance check"
       : "Recount — Find wallet balance errors";
-    if (open) active ? render(true) : setCase("legacy");
+    if (open && Object.hasOwn(sharedCases, location.hash)) setCase(sharedCases[location.hash]);
+    else if (open) active ? render(true) : setCase("legacy");
     else window.scrollTo(0, 0);
   }
   function render(top = false) {
