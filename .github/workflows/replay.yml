@@ -27,6 +27,26 @@ jobs:
         run: |
           node engine/recount.test.cjs
           node web/scenarios.test.cjs
+          node engine/benchmark.test.cjs
+          node engine/signed.test.cjs
+      - name: Prepare a signed but unattested matching report
+        id: example
+        run: node engine/signed.test.cjs --exercise-action
+      - name: Verify that a signature alone cannot clear the Action
+        id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          evidence: ${{ steps.example.outputs.dir }}/case.json
+          report: ${{ steps.example.outputs.dir }}/report.json
+          signature: ${{ steps.example.outputs.dir }}/operator.sig
+          public_key: ${{ steps.example.outputs.key }}
+          case_sha256: ${{ steps.example.outputs.pin }}
+      - name: Require the intended refusal
+        run: |
+          test "${{ steps.gate.outcome }}" = failure
+          test "${{ steps.gate.outputs.decision }}" = BLOCK
+          test "${{ steps.gate.outputs.reason }}" = DECLARATION_REQUIRED
       - name: Check arithmetic and prevent simulated reports clearing a release
         run: |
           node demo.cjs
