@@ -1,0 +1,90 @@
+{
+  "network": "stellar:testnet",
+  "protocol": 30,
+  "admin": "GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D",
+  "recipient": "GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL",
+  "wasm": {
+    "legacy": "585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912",
+    "current": "39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"
+  },
+  "uploads": {
+    "legacy": {
+      "tx": "8518d8071c358ef53e871c74f1b093a8f8936b8966ae724842402405152dc349",
+      "ledger": 6429241
+    },
+    "current": {
+      "tx": "3d833fa96b2d27db222e2d5e3791fa89d9e06351aeb4cf24753d215c07f3db56",
+      "ledger": 6429242
+    }
+  },
+  "cases": [
+    {
+      "name": "legacy",
+      "token": "CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ",
+      "deploy": {
+        "tx": "2dfd1a3a582d77400f2a065521efc0f06e3d266085c42e92c96cd57177452479",
+        "ledger": 6429243
+      },
+      "transfers": [
+        {
+          "tx": "e1682122d578494db15fcca4752299a4d631767888f2a0ddef36d25bd278bc47",
+          "ledger": 6429246,
+          "amount": "25"
+        },
+        {
+          "tx": "83f9eb3aabb54df7379b99841c35854211843406bad37fe300474832a34fb2be",
+          "ledger": 6429247,
+          "amount": "10"
+        }
+      ],
+      "seed": {
+        "tx": "81f4da92fbe3e7c6e734140d496d2d6f2a82db104e4203b30f43a92c4fa75d4f",
+        "ledger": 6429244
+      },
+      "upgrade": {
+        "tx": "c66f8555322413602d78e4840d155e4cbfdb3a636a26836f4d94922c92c08c14",
+        "ledger": 6429245
+      },
+      "reads": {
+        "before": "100",
+        "afterUpgrade": "100",
+        "sender": "65",
+        "receiver": "35"
+      }
+    },
+    {
+      "name": "standard",
+      "token": "CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ",
+      "deploy": {
+        "tx": "6def5ff2f1cc7f19d1cadfd4f58f5bbc5eaa20a52ea71e8294b2a38c8805a9b5",
+        "ledger": 6429248
+      },
+      "transfers": [
+        {
+          "tx": "c91a551e63c57ed209e4b131317337de32311c1b6fd1adb6be6a36aeddff72c6",
+          "ledger": 6429251,
+          "amount": "25"
+        },
+        {
+          "tx": "9d2e5aecefa93d0e8d760b08192c9612c023080adc46de35238410c688184c0c",
+          "ledger": 6429252,
+          "amount": "10"
+        }
+      ],
+      "seed": {
+        "tx": "290e6b9587798024af4128a44ccb189937b9f4c33dc4c63cc46ef243da7f1131",
+        "ledger": 6429249
+      },
+      "upgrade": {
+        "tx": "a5609cab21321dd6a2b2e021eda24a31eab8e98de5d07f3c868bd034ee81df8d",
+        "ledger": 6429250
+      },
+      "reads": {
+        "before": "100",
+        "afterUpgrade": "100",
+        "sender": "65",
+        "receiver": "35"
+      }
+    }
+  ]
+}
