@@ -30,17 +30,17 @@
     REVIEW: [
       "warn",
       "Investigate the sender’s index",
-      "The earlier mint_event credited 100. The simulated index skipped it, then counted two debits of 25 and 10. That explains −35. Replay from the verified opening balance and compare with 65 before changing anything.",
+      "The example index missed the 100 units credited by mint_event. It counted only the transfers of 25 and 10, leaving −35. Replay from the opening balance of 100 and compare the result with the recorded 65.",
     ],
     MATCH: [
       "pass",
       "The reported balances agree",
-      "The index counted the 100-unit mint and both transfers. The recorded events, contract storage and both simulated reports agree within this window. Other release checks still apply.",
+      "The example index counted the 100-unit mint and both transfers. All three ledgers are present. The sender’s 65 and the recipient’s 35 agree with contract storage.",
     ],
     INCOMPLETE: [
       "block",
       "Ask for the missing ledger",
-      "This local exercise removed the middle ledger from the replay. The final balances still agree, but an operation could be missing. Restore the ledger and check again before passing the release.",
+      "We deliberately left the middle ledger out of this replay. Both balances agree, but the gap could hide a transfer. Restore the missing ledger and run the comparison again.",
     ],
   };
   const el = (id) => document.getElementById(id),
@@ -48,7 +48,10 @@
   const start = Date.now();
   let elapsed;
   function show(step, label, title, intro, content) {
-    stage.innerHTML = `<div class="flow" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<b class="${step > i ? "on" : ""}"></b>`).join("")}</div><div class="eyebrow k">${label}</div><h1 id="title" tabindex="-1">${title}</h1><p class="lede">${intro}</p>${content}`;
+    stage.className = step > 3 ? "narrow" : "";
+    stage.innerHTML = `<div class="step"><span class="flow" aria-hidden="true">${Array.from({ length: 3 }, (_, i) => `<span class="${step > i ? "on" : ""}"></span>`).join("")}</span>${label}</div>
+      <h1 id="title" tabindex="-1">${title}</h1>
+      <p class="lede">${intro}</p>${content}`;
     el("title").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -61,19 +64,34 @@
       .join(" · ");
     show(
       ix + 1,
-      `Decision ${ix + 1} / 3 &nbsp; · &nbsp; Stellar Testnet &nbsp; · &nbsp; ~3 min total`,
+      `Decision ${ix + 1} of 3`,
       "Would you clear this upgrade?",
       ix === 0
-        ? "You own the wallet balance check. Make three calls before seeing Recount’s findings. The Stellar receipts are real. The index is simulated and we’ve varied the evidence. No wallet needed."
-        : "Assess this case independently. The index tracks standard event names. The storage snapshot comes from the closing ledger, independently of the supplied replay.",
-      `<section class="panel pad"><div class="line" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">Closing balances</h2><span class="tag">Ledger ${b.profile.end.toLocaleString("en-US")}</span></div>
- <div class="tablewrap"><table><thead><tr><th>Holder</th><th>Simulated index</th><th>Storage</th></tr></thead>
- <tbody>${snapshot.map((h) => `<tr><td>${h.holder === admin ? "Sender" : "Recipient"}</td><td>${b.report.balances[h.holder]}</td><td>${h.closing}</td></tr>`).join("")}</tbody></table></div>
- <div class="receipts"><p>Before upgrade &nbsp; <code>${event.topics[0].symbol}</code> &nbsp; +${event.data.i128} to sender</p>
- <p class="minor">Replay window &nbsp; ${b.profile.start.toLocaleString("en-US")} – ${b.profile.end.toLocaleString("en-US")} inclusive<br>Supplied ledgers &nbsp; <span class="mono">${ledgers}</span></p></div>
- <details><summary>How to read the evidence</summary><p class="minor">The simulated index counts standard event names. Storage values are raw units from a separately retained end snapshot. The replay should cover every ledger within the window. Each check concerns only this token and these two holders.</p><p class="mono">${b.report.token}</p></details></section>
- <section class="panel pad"><h2>What’s your next step?</h2>${actions.map((s, i) => `<button class="btn choice" id="pick${i}" aria-pressed="${item.before === i}"><b aria-hidden="true">${"ABCDE"[i]}</b>${s}</button>`).join("")}
- <div class="tail">${ix > 0 ? '<button id="back">← Back</button>' : '<span class="minor">Your calls stay on this device.</span>'}<button id="next" class="primary" ${item.before === null ? "disabled" : ""}>${ix === 2 ? "See Recount’s findings" : "Next case"} →</button></div></section>`,
+        ? "Compare the example index with the recorded balances and check the ledger history. You’ll see Recount’s findings after all three decisions."
+        : "Check both balances and the ledgers included in this replay before you decide.",
+      `<div class="spread">
+      <section aria-labelledby="balances">
+        <div class="row"><h2 id="balances">Closing balances</h2><span class="tag">Ledger ${b.profile.end.toLocaleString("en-US")}</span></div>
+        <table aria-labelledby="balances">
+          <thead><tr><th scope="col">Holder</th><th scope="col">Example index</th><th scope="col">Recorded balance</th></tr></thead>
+          <tbody>${snapshot.map((h) => `<tr><th scope="row">${h.holder === admin ? "Sender" : "Recipient"}</th>
+            <td>${b.report.balances[h.holder].replace(/^-/, "−")}</td><td>${h.closing}</td></tr>`).join("")}</tbody>
+        </table>
+        <dl class="receipts">
+          <dt>Before upgrade</dt><dd><code>${event.topics[0].symbol}</code> &nbsp; +${event.data.i128} to sender</dd>
+          <dt>Ledger range</dt><dd>${b.profile.start.toLocaleString("en-US")} – ${b.profile.end.toLocaleString("en-US")}</dd>
+          <dt>Included ledgers</dt><dd>${ledgers}</dd>
+        </dl>
+        <details><summary>How to read the evidence</summary>
+          <p class="minor">The example index counts standard event names. Recorded balances come from contract storage at the closing ledger. A complete replay includes every ledger in the range.</p>
+          <p class="minor">Stellar contract</p><div class="mono">${b.report.token}</div>
+        </details>
+      </section>
+      <section aria-labelledby="choose">
+        <h2 id="choose">What’s your next step?</h2>
+        <div class="choices" role="group" aria-labelledby="choose">${actions.map((s, i) => `<button class="choice" id="pick${i}" aria-pressed="${item.before === i}"><b aria-hidden="true">${"ABCDE"[i]}</b>${s}</button>`).join("")}</div>
+        <div class="tail">${ix > 0 ? '<button id="back">← Back</button>' : ''}<button id="next" class="primary" ${item.before === null ? "disabled" : ""}>${ix === 2 ? "See findings" : "Next case"} →</button></div>
+      </section></div>`,
     );
     if (ix > 0) el("back").onclick = () => choices(ix - 1);
     actions.forEach(
@@ -103,20 +121,20 @@
   function findings() {
     show(
       4,
-      "Review &nbsp; · &nbsp; 3 decisions",
-      "Would you change any calls?",
-      "Keep or change each decision below. Disagreement is useful. Recount has no permission to edit the index.",
+      "3 decisions complete",
+      "Would you decide differently?",
+      "Compare your decisions with Recount’s findings. Choose what you would do now for each case.",
       samples
         .map((item, i) => {
           const { state } = item.result,
             [style, title, reason] = outcomes[state];
-          return `<section class="panel pad"><div class="eyebrow">Case ${i + 1} &nbsp; / &nbsp; ${item.name}</div>
- <p style="margin-top:9px">Your call &nbsp; <b>${actions[item.before]}</b></p>
+          return `<section class="panel"><div class="eyebrow">Case ${i + 1} &nbsp; / &nbsp; ${item.name}</div>
+ <p class="yours">Your decision &nbsp; <b>${actions[item.before]}</b></p>
  <div class="reveal ${style}"><h3>${state} &nbsp;·&nbsp; ${title}</h3><p>${reason}</p></div>
- <label for="after${i}">Your decision after review</label><select id="after${i}"><option value="">Keep or change your call…</option>${options(actions, item.after)}</select></section>`;
+ <label for="after${i}">Your decision after review</label><select id="after${i}"><option value="">Choose your next step</option>${options(actions, item.after)}</select></section>`;
         })
         .join("") +
-        `<div class="tail" style="margin-bottom:25px"><span class="minor" role="status" id="warning"></span><button id="finish" class="primary">Give feedback →</button></div>`,
+        `<div class="tail"><span role="status" id="warning"></span><button id="finish" class="primary">Give feedback →</button></div>`,
     );
     el("finish").onclick = () => {
       for (let i = 0; i < 3; i++) {
@@ -150,18 +168,18 @@
   function feedback() {
     show(
       5,
-      "Feedback &nbsp; · &nbsp; Final step",
-      "Where would this fail for you?",
-      "Give one concrete criticism, a step you’d replace or a reason you’d skip Recount. A negative result is useful.",
-      `<section class="panel pad"><label for="role" style="margin-top:0">Which role fits best?</label><select id="role"><option value="">Choose a role</option>${options(roles)}</select>
+      "Feedback",
+      "Would you use Recount?",
+      "Describe a step Recount could replace or a reason you’d keep your current process.",
+      `<section class="panel"><label for="role">Which role fits best?</label><select id="role"><option value="">Choose a role</option>${options(roles)}</select>
  <label for="use">Would it fit your workflow?</label><select id="use"><option value="">Choose a response</option>${options(use)}</select>
- <label for="note">One thing to fix or test</label><textarea id="note" rows="3" maxlength="420" placeholder="Before I would rely on this, I would check…"></textarea>
+ <label for="note">What should we change or check?</label><textarea id="note" rows="3" maxlength="420" placeholder="Before I would rely on this, I would check…"></textarea>
  <label for="project">Public project, PR or issue you’ve worked on (optional)</label><input type="text" id="project" maxlength="150" placeholder="A public link or project name">
  <label class="check"><input type="checkbox" id="quote"> You may quote my criticism anonymously in the hackathon submission.</label>
- <p class="minor">Use public examples only. Leave out keys, private logs, customer data and confidential balances. Nothing is submitted automatically.</p><div class="tail"><span id="warning" role="status"></span><button id="preview" class="primary">Preview my feedback ↓</button></div></section>
- <section class="panel pad" id="output" hidden><h2>Review before sharing</h2><textarea id="summary" aria-label="Your feedback" readonly></textarea>
- <p class="minor">Copy and paste in the thread that brought you here. GitHub comments are public and require sign-in. You can also keep this review private.</p>
- <div class="tail"><button id="copy" class="primary">Copy feedback</button><a id="thread" href="https://github.com/Supercoolkayy/recount/issues/1" target="_blank" rel="noopener noreferrer">Open GitHub discussion ↗</a></div>
+ <p class="minor">Use public examples only. Keep private keys, logs and customer data out of your review. Nothing is sent automatically.</p><div class="tail"><span id="warning" role="status"></span><button id="preview" class="primary">Preview my feedback ↓</button></div></section>
+ <section class="panel" id="output" hidden><h2>Review before sharing</h2><textarea id="summary" aria-label="Your feedback" readonly></textarea>
+ <p class="minor">You can keep this private or paste it into the original thread. GitHub comments are public and require sign-in.</p>
+ <div class="tail"><button id="copy" class="primary">Copy feedback</button><a id="thread" href="https://github.com/Supercoolkayy/recount/issues/1" target="_blank" rel="noopener noreferrer">Open feedback thread ↗</a></div>
  <p class="minor" id="copied" role="status"></p>
  <details><summary>Try an independent case</summary><p class="minor">Have a compatible Soroban upgrade? Follow the <a target="_blank" rel="noopener noreferrer" href="https://github.com/Supercoolkayy/recount/blob/main/tools/from_rpc.md">collector guide</a> and run a comparison locally. Share the expected and observed result. Please keep your data on your device.</p></details></section>`,
     );
@@ -176,12 +194,12 @@
       for (const id of ["role", "use", "note"])
         if (!val(id)) {
           el("warning").textContent =
-            "Please complete your role, workflow and criticism.";
+            "Choose a role and workflow, then add your feedback.";
           el(id).focus();
           return;
         }
       el("summary").value = [
-        "Recount · Testnet review v1 · " + roles[val("role")],
+        "Recount · Developer review v1 · " + roles[val("role")],
         val("project") ? "Public work · " + val("project") : "",
         `First three decisions · ${elapsed}s elapsed in browser`,
         ...samples.map(

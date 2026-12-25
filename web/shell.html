@@ -1,21 +1,33 @@
 <!doctype html>
-<html lang="en">
-<head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Review Stellar token upgrades in your browser. Compare an index report to contract balances, trace events, and export the evidence for a release check.">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Recount · Stellar balance review</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%2319282c'/%3E%3Cpath d='M9 15h14l6 6M9 23h9l6 6' stroke='%23ff865f' stroke-width='4' fill='none'/%3E%3C/svg%3E">
-<style>/*CSS*/</style>
-</head>
-<body>
+<meta name="description" content="Compare a wallet report with the Stellar ledger. Trace a balance error to the credit or payment behind it.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; media-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Recount — Find wallet balance errors</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23182c2e'/%3E%3Cpath d='M8 12H22L32 22M8 21H17L25 29' stroke='%23ff6638' stroke-width='4.5' fill='none'/%3E%3C/svg%3E">
+<style>@font-face{font-family:Inter;src:url(data:font/woff2;base64,/*FONT*/) format("woff2");font-weight:100 900;font-display:swap}/*CSS*/</style>
+</head><body>
 <header><div class="bar">
-<button class="brand" data-action="home" aria-label="Recount home"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#182c2e"/><path d="M8 12H22L32 22M8 21H17L25 29" stroke="#ff8458" stroke-width="4.5" stroke-linejoin="round" /></svg>Recount</button>
-<nav aria-label="Workspace"><button data-page="review" aria-current="page">Review</button><button data-page="evidence">Evidence</button><button data-page="guide">Guide</button></nav>
-<div class="headtools"><a class="iconbtn" id="repo" href="https://github.com/Supercoolkayy/recount" target="_blank" rel="noopener" aria-label="GitHub repository" title="GitHub repository"></a><button class="primary" data-action="import" id="imp">Import case</button></div></div></header>
-<noscript>Enable JavaScript for the local replay, or use the Node CLI in the repository.</noscript>
-<div class="shell"><aside id="drawer" aria-label="Case library"></aside><main id="main"></main></div>
+<a class="brand" href="#" aria-label="Recount home"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#182c2e"/><path d="M8 12H22L32 22M8 21H17L25 29" stroke="#ff6638" stroke-width="4.5" stroke-linejoin="round"/></svg>Recount</a>
+<nav aria-label="Main"><button data-action="help" class="explain">How it works</button>
+<a href="https://github.com/Supercoolkayy/recount" target="_blank" rel="noopener" id="repo" aria-label="GitHub repository">GitHub</a>
+<button id="imp" class="primary appOnly" data-action="import">Import file</button></nav>
+</div></header>
+<main id="home">
+ <section class="hero">
+  <div class="copy">
+   <h1>Find wallet<br>balance errors<span>.</span></h1>
+   <p>Compare a wallet report with the Stellar ledger and see where the numbers went wrong.</p>
+   <div class="actions"><a class="primary launch" href="#app">Open app <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+   <button class="watch" data-action="watch"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><path d="M10 7.5 17 12l-7 4.5z" fill="currentColor"/></svg>Watch video</button></div>
+  </div>
+  <figure><img fetchpriority="high" width="1402" height="1122" src="data:image/webp;base64,/*HERO*/" alt="Two receipts show 65 on Stellar and minus 35 in the wallet report."></figure>
+ </section>
+ <noscript>Enable JavaScript to compare balances in this browser.</noscript>
+</main>
+<main id="main" hidden></main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog><div role="status" class="toast" id="toast" hidden></div>
 <script>/*ENGINE*/</script>
 <script id="inputs" type="application/json">/*DATA*/</script>

@@ -49,31 +49,33 @@
       `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(name)} ${icon("out", 13)}</a>`;
   const repo = "https://github.com/Supercoolkayy/recount",
     testnet = "stellar:testnet";
-  const labels = {
-    legacy: ["Legacy mint", "Upgrade replay"],
-    standard: ["Standard mint", "Healthy control"],
-    hitz: ["Gravity HITZ", "Historical report"],
-    solv: ["SolvBTC", "Transfer check"],
-    xsolv: ["xSolvBTC", "Transfer check"],
-    custom: ["Imported case", "Local file"],
-  };
+
+  paths.chevron = "M6 9l6 6 6-6";
+  paths.adjust = "M4 7h10m4 0h2M4 17h2m4 0h10M14 5h4v4h-4zM6 15h4v4H6z";
+  paths.folder = "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v10H3z";
+  paths.info = "M12 11v5m0-9v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0";
   const titles = {
-    legacy: "Legacy mint upgrade",
-    standard: "Standard mint upgrade",
-    hitz: "Gravity HITZ upgrade",
-    solv: "SolvBTC transfers",
-    xsolv: "xSolvBTC transfers",
-    custom: "Imported case",
+    legacy: "Missed credit",
+    standard: "Standard credit",
+    hitz: "Gravity HITZ",
+    solv: "SolvBTC",
+    xsolv: "xSolvBTC",
+    custom: "My import",
   };
   const statuses = {
-    MATCH: ["pass", "Matched"],
+    MATCH: ["pass", "Balances match"],
     DIVERGENCE: ["block", "Event mismatch"],
-    REVIEW: ["warn", "Review required"],
-    NO_COMPLETE_REPORT: ["neutral", "No full report"],
-    INCOMPLETE: ["block", "Incomplete evidence"],
+    REVIEW: ["warn", "Balance mismatch"],
+    NO_COMPLETE_REPORT: ["neutral", "Report needed"],
+    INCOMPLETE: ["block", "Missing records"],
   };
-  const network = (n) =>
-    n === testnet ? "Testnet" : n === "stellar:pubnet" ? "Mainnet" : "Local";
+  const modes = {
+    original: "As reported",
+    mapped: "Rebuild index",
+    event: "Remove a payment event",
+    ledger: "Remove a ledger",
+    amount: "Edit reported balance",
+  };
   const txLink = (id, n) =>
     n === "local"
       ? esc(short(id))
@@ -81,54 +83,38 @@
           `https://horizon${n === testnet ? "-testnet" : ""}.stellar.org/transactions/${id}`,
           short(id),
         );
-  let active = "legacy",
-    page = "review",
-    mode = "original",
-    selected = "",
-    editHolder = "",
-    amount = "",
+  let active,
+    mode,
+    selected,
+    editHolder,
+    amount,
     packet,
     original,
     bundle,
     p,
     idx,
-    toastTimer;
-  const fmt = (s) => (s == null ? "—" : R.display(s, p.decimals));
-  const num = (s) => fmt(s).replaceAll(",", "").replace("−", "-");
-  function setCase(key) {
-    active = key;
-    page = "review";
-    mode = "original";
-    bundle = cases[key];
+    toastTimer,
+    section = "holders";
+  const fmt = (s) => (s == null ? "—" : R.display(s, p.decimals)),
+    num = (s) => fmt(s).replaceAll(",", "").replace("−", "-");
+  function setCase(k, top = true) {
+    const next = cases[k],
+      base = R.review(next);
+    if (base.state === "INCOMPLETE") throw Error(base.reason);
+    active = k;
+    bundle = next;
     p = bundle.profile;
-    original = R.review(bundle);
-    if (original.state === "INCOMPLETE") throw Error(original.reason);
+    original = base;
     selected = (
       original.holders.find(
         (h) => h.difference !== null && h.difference !== "0",
       ) || original.holders[0]
     ).holder;
+    mode = "original";
+    section = "holders";
     editHolder = selected;
     amount = "";
-    render(true);
-  }
-  function library() {
-    const list = Object.keys(cases);
-    const buttons = (ks) =>
-      ks
-        .map((k) => {
-          const status = statuses[R.review(cases[k]).state][0];
-          return `<button class="selectcase" aria-current="${active === k}" data-key="${k}"><span class="caseicon ${status}">${icon(status === "neutral" ? "layers" : status, 18)}</span><span><b>${labels[k][0]}</b><small>${labels[k][1]}</small></span></button>`;
-        })
-        .join("");
-    $("drawer").innerHTML =
-      `<div class="library"><div class="line"><h3>Case library</h3><span class="counter">${list.length}</span></div>
- ${cases.custom ? '<div class="category eyebrow">Local import</div>' + buttons(["custom"]) : ""}
- <div class="category eyebrow">Stellar Testnet</div>${buttons(["legacy", "standard"])}
- <div class="category eyebrow">Stellar Mainnet</div>${buttons(["hitz", "solv", "xsolv"])}
- <div class="privacy"><div class="line tight">${icon("shield", 16)}<b>Read-only workspace</b></div><p>Files stay in this browser. No wallet connection or signing required.</p></div></div>
- <label class="mobilepicker"><span class="eyebrow">Case library</span><select class="focusselect" id="selectCase">${list.map((k) => `<option value="${k}" ${k === active ? "selected" : ""}>${labels[k][0]} · ${network(cases[k].profile.network)}</option>`).join("")}</select></label>`;
-    $("selectCase").onchange = (e) => setCase(e.target.value);
+    render(top);
   }
   function owner(h) {
     if (active === "custom" || active === "solv" || active === "xsolv")
@@ -139,89 +125,136 @@
     if (h.opening !== "0") return "Sender";
     return active === "hitz" ? "Receiving pool" : "Recipient";
   }
-  function banner(title, desc) {
-    return `<div class="mast"><div class="crumb">${icon("layers", 15)}<strong>Stellar ${network(p.network)}</strong> / ${esc(p.symbol || "Token")} / ${esc(short(p.token))}</div>
- <div class="line"><div class="line headrow"><h1>${esc(title)}</h1>${page === "review" ? `<span class="status ${idx[0]}">${icon(idx[0], 14)}${idx[1]}</span>` : ""}</div>
- <div class="tools"><button class="btn" data-action="export">${icon("down")}Export review</button></div></div><p class="sub">${esc(desc)}</p></div>`;
-  }
+  const focused = () =>
+    packet.result.holders?.find((a) => a.holder === selected) ||
+    packet.result.holders?.[0];
   function statusMessage() {
-    const r = packet.result;
+    const r = packet.result,
+      h = focused();
     if (r.state === "INCOMPLETE")
       return [
-        "Evidence gap",
-        "The comparison stopped. " + r.reason + ". No correction is available.",
+        "A ledger is missing",
+        mode === "ledger"
+          ? `Ledger ${sep(packet.affected)} is missing. Restore it to check the full history.`
+          : `The check stopped. ${r.reason}`,
       ];
     if (r.state === "DIVERGENCE")
       return [
-        "A movement is missing or inconsistent",
-        "An event and the recorded balance change disagree. Restoring the opening alone cannot reconcile this case. Check the original transaction.",
+        mode === "event" ? "Missing payment event" : "Events don’t add up",
+        mode === "event"
+          ? `The balance changed on Stellar, but the payment event at ledger ${sep(packet.affected)} is missing.`
+          : "The recorded events don’t explain the change on Stellar. Check the transaction receipts.",
       ];
-    if (r.state === "NO_COMPLETE_REPORT") {
-      const negative = r.holders.filter(
-        (h) => BigInt(h.fromZero) < 0n && BigInt(h.closing) > 0n,
-      ).length;
+    if (r.state === "NO_COMPLETE_REPORT")
       return [
-        "No complete index report",
-        `${negative} of ${r.holders.length} positions have negative net flow but positive storage. The observed movements reconcile. A negative sum alone cannot establish an index error.`,
+        "Wallet report needed",
+        "A transfer total alone can’t tell you the balance. Import a report for this ledger to finish the comparison.",
       ];
-    }
     if (r.state === "MATCH")
       return [
+        "Balances match",
         mode === "mapped"
-          ? "The rebuilt index matches storage"
-          : "Every reported balance matches",
-        `${r.holders.length} holders checked. ${active === "standard" && mode === "original" ? "The index recognized the original mint and carried 100 units through the upgrade. " : ""}No correction suggested.`,
+          ? "Counting the opening credit brings the local report in line with Stellar. No funds moved."
+          : `The wallet report agrees with Stellar for ${r.holders.length === 1 ? "the account" : r.holders.length === 2 ? "both accounts" : `all ${r.holders.length} accounts`}.`,
       ];
-    if (!r.proposal.length)
+    if (h.finding === "AGREES")
       return [
-        "The discrepancy needs investigation",
-        "The supplied report differs from storage, but the difference does not fit a missing opening. No correction suggested.",
+        "This balance matches",
+        "Another account has a difference. Select it below to see what changed.",
+      ];
+    if (h.difference === null)
+      return [
+        "No balance reported",
+        "Import a wallet report that includes this account.",
+      ];
+    const delta = BigInt(h.difference),
+      size = fmt(String(delta < 0n ? -delta : delta));
+    const title =
+      size +
+      (size === "1" || size === "1.0" ? " unit " : " units ") +
+      (delta > 0n ? "short" : "over");
+    if (!r.proposal.some((a) => a.holder === h.holder))
+      return [
+        title,
+        "The difference doesn’t match the opening balance. Check the report against the transaction history.",
       ];
     if (active === "legacy" && mode === "original")
       return [
-        "The index skipped the opening 100 units",
-        "The old contract emitted mint_event. The standard-only index missed that credit and counted both transfers. Replaying the original mint restores the sender to 65. The recipient already matches.",
+        title,
+        "The wallet index missed the first credit of 100. It only counted the two outgoing payments.",
       ];
     return [
-      "The difference fits a missing opening",
-      `Starting from zero reproduces the mismatch for ${r.proposal.length} holder${r.proposal.length === 1 ? "" : "s"}. Verify the earlier history with the index operator. No records have been changed.`,
+      title,
+      "The gap matches the opening balance. Replay the account from that point to check the result.",
     ];
   }
-  function scenarioBar() {
-    const keys = Studio.options(bundle, original);
-    return `<div class="line scenario"><div class="tabgroup" role="group" aria-label="Replay scenario">${keys.map((k) => `<button data-mode="${k}" aria-pressed="${mode === k}">${k === "amount" ? icon("edit", 13) : ""}${Studio.modes[k]}</button>`).join("")}</div>${mode === "original" ? '<span class="tagline">' + icon("clock", 14) + (bundle.simulation === true ? " Imported simulation</span>" : active === "custom" ? " Imported inputs</span>" : " Original inputs</span>") : '<span class="chip warn">Local simulation</span>'}</div>`;
+  const pickCase = () =>
+    `<label class="picker">${icon("folder", 19)}<span>${esc(titles[active])}</span>${icon("chevron", 16)}<select id="selectCase" aria-label="Select a case">${cases.custom ? '<option value="custom" ' + (active === "custom" ? "selected" : "") + ">My import</option>" : ""}${[
+      ["Example reports", ["legacy", "standard"]],
+      ["Historical records", ["hitz", "solv", "xsolv"]],
+    ]
+      .map(
+        ([name, keys]) =>
+          `<optgroup label="${name}">${keys.map((k) => `<option value="${k}" ${active === k ? "selected" : ""}>${titles[k]}</option>`).join("")}</optgroup>`,
+      )
+      .join("")}</select></label>`;
+  function toolbar() {
+    const changed = mode !== "original";
+    return `<section class="toolbar"><div class="leftside">${pickCase()}<span class="context">${changed ? esc(modes[mode]) : active === "custom" ? (bundle.simulation ? "Edited file" : "Imported file") : active === "legacy" || active === "standard" ? "Example" : "Historical"}</span></div><div class="tools">
+  <details class="menu"><summary class="btn" aria-label="Change inputs">${icon("adjust", 17)}<span>Change inputs</span>${icon("chevron", 15)}</summary><div class="pop">${Studio.options(
+    bundle,
+    original,
+  )
+    .map(
+      (k) =>
+        `<button data-mode="${k}" aria-pressed="${mode === k}">${icon({ original: "rotate", amount: "edit", event: "swap", ledger: "layers", mapped: "lens" }[k])}${modes[k]}${mode === k ? icon("check") : ""}</button>`,
+    )
+    .join("")}</div></details>
+  <button class="btn" data-action="export" aria-label="Export review">${icon("down", 17)}<span>Export</span></button></div></section>`;
   }
-  function holderCard() {
+  function resultPanel() {
     const r = packet.result,
-      [title, description] = statusMessage();
-    const notice = `<div class="callout ${idx[0]}">${icon(idx[0], 19)}<div><strong>${esc(title)}</strong><p>${esc(description)}</p></div>${r.proposal.length ? '<button class="btn" data-mode="mapped">Rebuild index ' + icon("arrow", 14) + "</button>" : mode !== "original" ? '<button class="btn" data-mode="original">Reset ' + icon("rotate", 14) + "</button>" : ""}</div>`;
-    const note = packet.note ? `<p class="extra">${esc(packet.note)}</p>` : "";
-    if (!r.holders)
-      return `<section class="panel pad">${notice}${note}</section>`;
-    const h = r.holders.find((a) => a.holder === selected) || r.holders[0];
-    const symbol = esc(p.symbol || "units"),
-      obs = h.reported === null,
-      drift = r.state === "DIVERGENCE";
-    const second = drift ? h.replay : obs ? h.fromZero : h.reported;
-    const diff = drift
-      ? String(BigInt(h.closing) - BigInt(h.replay))
-      : obs
-        ? h.opening
-        : h.difference;
-    let metrics = [
-      ["Contract storage", h.closing, "good", "bullet"],
-      [
-        drift ? "Event replay" : obs ? "Net flow" : "Index report",
-        second,
-        BigInt(second) < 0n ? "negative" : "",
-        "bullet index",
-      ],
-      [obs && !drift ? "Opening" : "Difference", diff, "", ""],
-    ];
-    const long = metrics.some((m) => fmt(m[1]).length > 10);
-    return `<section class="panel pad"><div class="line"><h2>Balance comparison</h2><select id="focus" aria-label="Inspect holder" class="focusselect">${r.holders.map((a) => `<option ${a.holder === selected ? "selected" : ""} value="${esc(a.holder)}">${owner(a)} · ${esc(short(a.holder))}</option>`).join("")}</select></div>
- <div class="metrics ${long ? "longs" : ""}">${metrics.map(([label, value, color, dot]) => `<div class="metric"><small>${dot ? `<i class="${dot}"></i>` : ""}${label}</small><div class="value ${color} ${long ? "long" : ""}">${esc(fmt(value))}<span>${symbol}</span></div></div>`).join("")}</div>
- <div class="plot" id="chart"></div>${notice}${note}</section>`;
+      h = focused(),
+      [title, desc] = statusMessage();
+    const drift = r.state === "DIVERGENCE",
+      noReport = h?.reported === null;
+    const good = h?.finding === "AGREES" && r.state === "REVIEW";
+    const tone = good ? "pass" : idx[0],
+      activeAccount = h
+        ? `<label class="picker owner"><span>${esc(owner(h))}</span>${icon("chevron", 16)}<select id="focus" aria-label="Inspect account">${r.holders.map((a) => `<option value="${esc(a.holder)}" ${a.holder === selected ? "selected" : ""}>${esc(owner(a))} · ${esc(short(a.holder))}</option>`).join("")}</select></label>`
+        : "";
+    const reported = h
+      ? drift
+        ? h.replay
+        : noReport
+          ? h.fromZero
+          : h.reported
+      : null;
+    const label = drift
+      ? "Event total"
+      : noReport
+        ? "Net transfers"
+        : "Wallet report";
+    const canRebuild = h && r.proposal.some((a) => a.holder === h.holder);
+    const action =
+      mode !== "original"
+        ? `<button class="primary" data-mode="original">${icon("rotate", 16)}${mode === "ledger" ? "Restore ledger" : mode === "event" ? "Restore event" : "Reset"}</button>`
+        : canRebuild
+          ? `<button class="primary" data-mode="mapped">${icon("rotate", 17)} Rebuild index</button>`
+          : noReport
+            ? `<button class="primary" data-action="import">${icon("upload")} Import report</button>`
+            : good
+              ? `<button class="primary" data-owner="${r.holders.find((a) => a.difference != null && a.difference !== "0")?.holder || selected}">View mismatch ${icon("arrow")}</button>`
+              : `<button class="primary" data-jump="activity">View activity ${icon("arrow")}</button>`;
+    return `<section class="panel result ${!h ? "gap" : ""}"><div class="summary"><div class="resulttop">${activeAccount}<span class="state ${tone}">${icon(tone === "pass" ? "pass" : tone === "neutral" ? "info" : tone === "block" ? "block" : "warn", 17)}${good ? "Matched" : r.state === "MATCH" ? "All accounts checked" : idx[1]}</span></div>
+    <h1 class="${title.length > 21 ? "reduced" : ""}" aria-live="polite">${esc(title)}</h1><p>${esc(desc)}</p>
+    <div class="actions">${action}${canRebuild ? '<button class="explain" data-jump="activity">See activity</button>' : ""}</div></div>
+    ${
+      h
+        ? `<div class="comparison"><div class="readings ${Math.max(fmt(reported).length, fmt(h.closing).length) > 9 ? "largevalues" : ""}">
+    <div><span><i></i>Stellar ledger</span><b>${esc(fmt(h.closing))}</b></div><div><span><i class="wallet"></i>${label}</span><b>${esc(fmt(reported))}</b></div></div><div id="chart"></div></div>`
+        : `<div class="missing">${[p.start, packet.affected, p.end].map((a, i) => (i === 1 ? `<span>${icon("block", 23)} Missing</span>` : `<span>${icon("layers", 23)}${sep(a)}</span>`)).join("")}</div>`
+    }</section>`;
   }
   function plot() {
     const box = $("chart");
@@ -230,7 +263,7 @@
       h = r.holders.find((a) => a.holder === selected) || r.holders[0],
       drift = r.state === "DIVERGENCE";
     const obs = h.reported === null;
-    const series = [{ label: r.opening ? "Mint" : "Opening", x: h.opening }];
+    const series = [{ label: r.opening ? "Credit" : "Opening", x: h.opening }];
     let a = BigInt(h.opening),
       b = drift ? a : obs ? 0n : BigInt(h.reported) - BigInt(h.fromZero);
     series[0].y = String(b);
@@ -251,9 +284,9 @@
     }
     if (series.length === 1) series.push({ ...series[0], label: "Closing" });
     const w = box.clientWidth || 690,
-      H = w < 520 ? 180 : 210,
-      L = w < 480 ? 44 : 60,
-      end = w - 35,
+      H = w < 520 ? 146 : 163,
+      L = w < 480 ? 42 : 49,
+      end = w - 30,
       T = 21,
       B = H - 37;
     const scale = 10 ** p.decimals,
@@ -302,7 +335,7 @@
         return;
       svg += `<path d="M${x(j)} ${T - 3}V${B + 5}" stroke="#dce5e4" stroke-dasharray="3 4"/><text x="${x(j)}" y="${H - 9}" text-anchor="middle">${esc(w < 405 ? d.label.replace("Transfer ", "Tx ") : d.label)}</text>`;
     });
-    svg += `<polyline points="${pts.join(" ")}" fill="none" stroke="#098470" stroke-width="${same ? 4 : 3}" stroke-linejoin="round"/><polyline points="${other.join(" ")}" fill="none" stroke="#e16c35" stroke-width="${same ? 1.8 : 2.6}" stroke-dasharray="7 5" stroke-linejoin="round"/>`;
+    svg += `<polyline points="${pts.join(" ")}" fill="none" stroke="#007a66" stroke-width="${same ? 4 : 3}" stroke-linejoin="round"/><polyline points="${other.join(" ")}" fill="none" stroke="#ee592b" stroke-width="${same ? 1.8 : 2.6}" stroke-dasharray="7 5" stroke-linejoin="round"/>`;
     series.forEach((d, j) => {
       if (
         series.length > 45 &&
@@ -310,138 +343,157 @@
         j !== series.length - 1
       )
         return;
-      svg += `<g><title>${esc(d.label + " · " + fmt(d.x) + " / " + fmt(d.y))}</title><circle cx="${x(j)}" cy="${y(val(d.x))}" r="${same ? 6 : 4.6}" stroke="#098470" fill="white" stroke-width="2.7"/><rect width="8.5" height="8.5" x="${x(j) - 4.25}" y="${y(val(d.y)) - 4.25}" rx="2" fill="#e16c35" stroke="#fff" stroke-width="1.5"/></g>`;
+      svg += `<g><title>${esc(d.label + " · " + fmt(d.x) + " / " + fmt(d.y))}</title><circle cx="${x(j)}" cy="${y(val(d.x))}" r="${same ? 6 : 4.6}" stroke="#007a66" fill="white" stroke-width="2.7"/><rect width="8.5" height="8.5" x="${x(j) - 4.25}" y="${y(val(d.y)) - 4.25}" rx="2" fill="#ee592b" stroke="#fff" stroke-width="1.5"/></g>`;
     });
-    const desc = obs
-      ? "The dashed line shows cumulative event flow from zero."
-      : drift
-        ? "The dashed line uses the altered event list."
-        : same
-          ? "Both series overlap."
-          : active === "legacy" && mode === "original"
-            ? "Dashed line shows our simulated standard-only index."
-            : "Earlier index points are inferred from the closing report and events.";
-    box.innerHTML =
-      svg + `</svg><p class="small" style="padding:0 0 15px">${desc}</p>`;
+    box.innerHTML = svg + "</svg>";
   }
   function holders() {
     const r = packet.result;
     if (!r.holders) return "";
     const label = {
-      CONSISTENT_WITH_ZERO_START: ["warn", "Check opening"],
+      CONSISTENT_WITH_ZERO_START: ["warn", "Check credit"],
       AGREES: ["pass", "Matched"],
       CHECK_EVENTS: ["block", "Check events"],
       NO_REPORTED_VALUE: ["neutral", "Unreported"],
       UNEXPLAINED_REPORT_DIFFERENCE: ["warn", "Investigate"],
     };
-    return `<section class="panel"><div class="line headcard"><h2>Holder balances</h2><span class="subtitle">${r.holders.length} positions · ${r.proposal.length} proposed change${r.proposal.length === 1 ? "" : "s"}</span></div>
- <div class="tablewrap"><table><thead><tr><th>Holder</th><th class="num">Opening</th><th class="num">Storage</th><th class="num">Reported</th><th class="num">Difference</th><th>Finding</th></tr></thead><tbody>${r.holders
-   .map((h) => {
-     const [style, msg] = label[h.finding];
-     return `<tr class="${h.holder === selected ? "selrow" : ""}"><td><button class="rowbtn" data-owner="${h.holder}"><i class="bullet ${h.holder === selected ? "" : "none"}"></i><span><b>${owner(h)}</b><small class="mono">${short(h.holder)}</small></span></button></td>${[h.opening, h.closing, h.reported, h.difference].map((n) => `<td class="num ${n?.startsWith("-") ? "negative" : ""}">${fmt(n)}</td>`).join("")}<td><span class="chip ${style}">${msg}</span></td></tr>`;
-   })
-   .join("")}</tbody></table></div></section>`;
+    return `<section><div class="tablewrap accounts"><table><thead><tr><th>Account</th><th class="num">Opening</th><th class="num">Stellar</th><th class="num">Wallet</th><th class="num">Difference</th><th>Status</th></tr></thead><tbody>${r.holders
+      .map((h) => {
+        const [style, msg] = label[h.finding];
+        return `<tr class="${h.holder === selected ? "selrow" : ""}"><td><button class="rowbtn" data-owner="${h.holder}"><i class="bullet ${h.holder === selected ? "" : "none"}"></i><span><b>${owner(h)}</b><small class="mono">${short(h.holder)}</small></span></button></td>${[h.opening, h.closing, h.reported, h.difference].map((n) => `<td class="num ${n?.startsWith("-") ? "negative" : ""}">${fmt(n)}</td>`).join("")}<td><span class="chip ${style}">${msg}</span></td></tr>`;
+      })
+      .join("")}</tbody></table></div></section>`;
   }
   function trace(r) {
     if (!r.timeline) return "";
     const ts = [...(r.opening?.timeline || []), ...r.timeline];
-    return `<section class="panel"><div class="line headcard"><h2>Event trace</h2><small>${r.ledgerCount + (r.opening?.ledgerCount || 0)} linked ledgers · ${sep(r.transactionsExamined + (r.opening?.transactionsExamined || 0))} transactions screened</small></div><div class="tablewrap"><table><thead><tr><th>Activity</th><th>Ledger</th><th class="num">Event change</th><th class="num">Storage change</th><th>Receipt</th></tr></thead><tbody>${ts
+    return `<section><div class="tablewrap activity"><table><thead><tr><th>Activity</th><th>Ledger</th><th class="num">In events</th><th class="num">On Stellar</th><th>Receipt</th></tr></thead><tbody>${ts
       .map((t) => {
         const d = t.deltas.find((x) => x.holder === selected),
           ev = t.events.join(", ") || (d ? "Missing event" : "Reference only"),
-          name = t.upgrade ? "Code upgrade" : ev;
-        return `<tr><td><div class="entry"><i class="caseicon">${icon(t.upgrade ? "up" : t.rows[0]?.type === "mint" ? "plus" : "swap", 15)}</i><span>${esc(name)}${t.upgrade ? `<small class="mono">${short(t.upgrade.from)} → ${short(t.upgrade.to)}</small>` : ""}</span></div></td><td>${sep(t.ledger)}</td><td class="num">${fmt(d?.eventDelta)}</td><td class="num">${fmt(d?.storageDelta)}</td><td class="mono">${txLink(t.tx, r.network)}</td></tr>`;
+          name = t.upgrade
+            ? "Contract upgrade"
+            : ev === "mint_event"
+              ? "Opening credit · mint_event"
+              : ev === "mint"
+                ? "Opening credit"
+                : ev === "transfer"
+                  ? "Payment"
+                  : ev;
+        const missed = d && active === "legacy" && mode === "original" && ev === "mint_event";
+        return `<tr${missed ? ' class="missed"' : ''}><td><div class="entry"><i class="caseicon">${icon(t.upgrade ? "up" : t.rows[0]?.type === "mint" ? "plus" : "swap", 15)}</i><span>${esc(name)}${missed ? '<small>Skipped by wallet index</small>' : ""}${t.upgrade ? `<small class="mono">${short(t.upgrade.from)} → ${short(t.upgrade.to)}</small>` : ""}</span></div></td><td>${sep(t.ledger)}</td><td class="num">${fmt(d?.eventDelta)}</td><td class="num">${fmt(d?.storageDelta)}</td><td class="mono">${txLink(t.tx, r.network)}</td></tr>`;
       })
       .join("")}</tbody></table></div></section>`;
   }
+
   function source() {
-    return active === "custom"
-      ? "Imported locally. Validate the supplied profile, archive and report source independently."
-      : active === "hitz"
-        ? `Third-party example from ${link("https://github.com/stellar/wallet-backend/issues/824", "tolgayayci’s wallet-backend reproduction")}. This historical report does not establish a present wallet error or a financial loss.`
-        : active === "legacy" || active === "standard"
-          ? "Real Testnet contract calls. The report comes from our simulated event index. UNIT has no monetary value."
-          : "Public Mainnet records from December 25, 2026. No live wallet totals were collected.";
+    if (active === "custom")
+      return "Imported from your file. Compare the source and ledger with the original records.";
+    if (active === "hitz")
+      return `The reported balance comes from ${link("https://github.com/stellar/wallet-backend/issues/824", "the Gravity HITZ investigation")}. These records describe a past discrepancy.`;
+    return active === "legacy" || active === "standard"
+      ? "Archived Stellar transactions paired with an example wallet report. The report counts standard event names only."
+      : "Historical Stellar transactions. Supply a wallet report for the same ledger to compare balances.";
   }
-  function evidenceView() {
+  function records() {
     const r = original,
       m = evidence.run.cases.find(
         (c) => c.token === p.token && active === c.name,
       );
     const rows = [
       ["Contract", p.token],
-      ["Previous Wasm", p.previousVersion],
-      ["Current Wasm", p.version],
-      ["Last ledger hash", p.lastHash],
+      ["Prior version", p.previousVersion],
+      ["Current version", p.version],
+      ["Closing hash", p.lastHash],
       ...r.holders.map((h) => [owner(h), h.holder]),
     ];
-    return (
-      banner(
-        "Evidence",
-        "Original inputs for " +
-          titles[active] +
-          ". Scenario edits stay in the review tab.",
-      ) +
-      `<section class="panel pad">
- <div class="line"><h2>Source records</h2><div class="tools"><button class="btn" data-action="bundle">${icon("down")}Case JSON</button>${bundle.report ? `<button class="btn" data-action="report">${icon("down")}Index report</button>` : ""}</div></div>
- <p class="sub">${source()}</p><div class="keys"><div><small>Ledger range</small><span class="mono">${sep(r.opening?.start || p.start)} – ${sep(p.end)}</span></div><div><small>Report source</small><span class="mono">${esc(bundle.report?.source || "Not supplied")}</span></div>${rows
-   .filter((v) => v[1])
-   .map(
-     ([k, v]) =>
-       `<div><small>${esc(k)}</small><span class="mono">${esc(v)}</span><button class="flat" title="Copy ${esc(k)}" aria-label="Copy ${esc(k)}" data-copy="${esc(v)}">${icon("copy")}</button></div>`,
-   )
-   .join("")}</div>
- ${m ? `<div class="help">Deploy ${txLink(m.deploy.tx, p.network)} · Legacy code ${txLink(evidence.run.uploads.legacy.tx, p.network)} · Current code ${txLink(evidence.run.uploads.current.tx, p.network)}<p>Inspect all twelve archived ledgers and the deployment journal in ${link(repo + "/tree/main/evidence/testnet", "the repository")}. Testnet history can expire.</p></div>` : ""}
- <details><summary>Review the verification profile</summary><pre>${esc(JSON.stringify(p, null, 2))}</pre></details></section>${trace(r)}
- <section class="panel pad docs"><h2>Verify independently</h2><p>Recount checks the consistency of a supplied extract. The RPC provider and report author are trust assumptions. The archived Testnet verifier checks the original metadata and both uploaded Wasm hashes independently from the browser engine.</p>
- <pre>python tools/verify.py --bundles\npython tools/verify.py --refetch --bundles</pre><p>Re-fetch needs an internet connection and the original ledgers within RPC retention. The first command works offline. ${link(repo + "/blob/main/tools/VERIFY.md", "Verifier notes")}</p></section>`
-    );
+    return `<div class="records"><div class="line"><h2>Original records</h2><div class="tools"><button class="btn" data-action="bundle">${icon("down")}Case JSON</button>${bundle.report ? `<button class="btn" data-action="report">${icon("down")}Wallet report</button>` : ""}</div></div>
+   <p class="sub">${source()}</p><div class="keys"><div><small>Ledgers</small><span>${sep(r.opening?.start || p.start)} – ${sep(p.end)}</span></div>
+   ${rows
+     .filter((x) => x[1])
+     .map(
+       ([k, v]) =>
+         `<div><small>${esc(k)}</small><span class="mono">${esc(v)}</span><button class="iconbtn" title="Copy ${esc(k)}" aria-label="Copy ${esc(k)}" data-copy="${esc(v)}">${icon("copy", 17)}</button></div>`,
+     )
+     .join("")}</div>
+   ${m ? `<div class="receipts">Deployment ${txLink(m.deploy.tx, p.network)} · Earlier code ${txLink(evidence.run.uploads.legacy.tx, p.network)} · Current code ${txLink(evidence.run.uploads.current.tx, p.network)}</div>` : ""}
+   <details><summary>Contract settings</summary><pre>${esc(JSON.stringify({ ...p, network: undefined }, null, 2))}</pre></details>
+   <p class="sub">${link(repo + "/blob/main/tools/VERIFY.md", "Verify the original records")}</p></div>`;
+  }
+  function details() {
+    const r = packet.result;
+    const content =
+      section === "records"
+        ? records()
+        : r.state === "INCOMPLETE"
+          ? `<div class="placeholder">Restore the missing ledger to view the complete history.</div>`
+          : section === "holders"
+            ? holders()
+            : trace(r);
+    return `<section id="details" class="panel below"><div class="line"><div class="switch">${[
+      ["holders", "Accounts"],
+      ["activity", "Activity"],
+      ["records", "Records"],
+    ]
+      .map(
+        ([k, name]) =>
+          `<button data-section="${k}" aria-pressed="${section === k}">${name}</button>`,
+      )
+      .join("")}</div>
+  <span class="period">Ledger ${sep(p.end)}${p.symbol ? " · " + esc(p.symbol) : ""}</span></div>${content}</section>`;
   }
   function guide() {
-    return `<div class="mast"><h1>Review a token upgrade</h1><p class="sub">Compare one closed ledger across the token contract and the index that a wallet reads.</p></div>
- <section class="panel pad docs"><h2>Try a two-minute release check</h2><ol><li>Open <b>Legacy mint</b>. A real test token credited 100, changed its code, then sent 25 and 10. The simulated index knows only the new names. It shows −35. The contract stores 65.</li><li>Choose <b>Rebuild index</b>. Recount reads the old event under its original code version and adds later changes. Both balances now agree. No wallet is edited.</li><li>Choose <b>Drop event</b> or <b>Remove ledger</b>. The check withholds every proposed change. Use <b>Edit balance</b> to try an unexplained one-unit difference.</li><li>Compare <b>Standard mint</b>. Both versions emit familiar names. The same upgrade and transfers pass from the beginning.</li></ol><button class="primary" data-key="legacy">Start the replay ${icon("arrow")}</button></section>
- <section class="panel pad docs"><h2>Use your own records</h2><p>Prepare one JSON object with <code>data</code>, <code>profile</code> and <code>report</code>. An optional <code>opening</code> supplies the preceding version. You can also import an index report alone for the selected case. The report must identify the network, contract, precision, ledger, hash, source and raw balances as integer strings.</p>
- <div class="tools"><button class="btn" data-action="bundle">${icon("down")}Download case format</button><button class="btn" data-action="import">${icon("upload")}Import case</button></div>
- <h3>From a clean checkout</h3><pre>node engine/audit.cjs evidence/legacy.json\nnode engine/audit.cjs --ci evidence/standard.json</pre>
- <p>Run the second command with your own case in CI. A full match returns 0. Review, missing reports or event divergence return 1. Invalid or incomplete evidence returns 2. ${link(repo + "/blob/main/tools/from_rpc.md", "Collect another contract from RPC")}</p></section>
- <section class="panel pad docs"><h2>What the numbers mean</h2><p>For each holder, Recount compares event changes to persistent <code>Balance</code> changes in every observed operation. The difference in the holder table is closing storage minus the supplied report. A zero-start match is one possible explanation for a discrepancy.</p><p>A negative flow alone is normal. Unexplained differences, missing data or an unsupported layout require investigation. A proposed total is conditional on the report and pinned ledger. Recount never writes to a wallet, index or network.</p><p>These examples use a restricted Soroban storage profile. Offsetting errors inside one operation, omitted raw history and a dishonest report require independent checks. ${link(repo + "/blob/main/engine/README.md", "Read the scope and assumptions")}</p></section>`;
+    modal(
+      "How it works",
+      `<ol class="steps">
+   <li><b>Choose a wallet report.</b><p>Open an example or import a case file. Recount compares each reported balance with the amount on Stellar at the same ledger.</p></li>
+   <li><b>Find the difference.</b><p>Select an account, then open Activity to check each credit and payment. Records links you to the original transactions.</p></li>
+   <li><b>Check the fix.</b><p>If an opening credit is missing, rebuild the index locally. Export the findings for your team. Your wallet stays untouched.</p></li></ol>
+   <div class="line"><button class="primary" data-action="start">${onApp() ? "Back to app" : "Open app"} ${icon("arrow", 18)}</button>${link(repo + "/blob/main/tools/from_rpc.md", "Prepare a case")}</div>`,
+    );
+  }
+  function watch() {
+    modal(
+      "Recount in action",
+      `<video controls autoplay playsinline preload="metadata" src="walkthrough.mp4" aria-label="Recount balance walkthrough"></video><p class="sub" id="mediaerror" hidden>Video unavailable. ${link("https://supercoolkayy.github.io/recount/walkthrough.mp4", "Open the video")}</p>`,
+    );
+    const clip = $("modal").querySelector("video");
+    clip.onerror = () => {
+      $("mediaerror").hidden = false;
+    };
+  }
+  const onApp = () => location.hash === "#app";
+  function routing() {
+    const open = onApp();
+    $("modal").close();
+    document.body.classList.toggle("inapp", open);
+    $("home").hidden = open;
+    $("main").hidden = !open;
+    document.title = open
+      ? "Recount — Balance check"
+      : "Recount — Find wallet balance errors";
+    if (open) active ? render(true) : setCase("legacy");
+    else window.scrollTo(0, 0);
   }
   function render(top = false) {
     packet = Studio.run(bundle, mode, editHolder, amount);
     idx = statuses[packet.result.state];
-    library();
-    for (const b of document.querySelectorAll("nav button"))
-      b.setAttribute(
-        "aria-current",
-        page === b.dataset.page ? "page" : "false",
-      );
-    $("main").innerHTML =
-      page === "guide"
-        ? guide()
-        : page === "evidence"
-          ? evidenceView()
-          : banner(
-              titles[active],
-              active === "legacy" || active === "standard"
-                ? "Compare real contract storage with a simulated index after two transfers."
-                : active === "hitz"
-                  ? "Historical Mainnet comparison using the reported balances from wallet-backend #824."
-                  : active === "custom"
-                    ? "Review the supplied records against the selected contract and ledger."
-                    : "Check net movement against storage without assuming an opening of zero.",
-            ) +
-            scenarioBar() +
-            holderCard() +
-            holders() +
-            trace(packet.result) +
-            `<p class="source">${source()}</p>`;
+    $("main").innerHTML = toolbar() + resultPanel() + details();
+    sizeAmounts();
+    $("selectCase").onchange = (e) => setCase(e.target.value);
     if ($("focus"))
       $("focus").onchange = (e) => {
         selected = e.target.value;
         render();
+        $("focus")?.focus({ preventScroll: true });
       };
     plot();
     if (top) window.scrollTo(0, 0);
+  }
+  function sizeAmounts() {
+    for (const cell of document.querySelectorAll("td.num")) {
+      if (cell.textContent.length > 7) cell.classList.add("wide");
+    }
   }
   function notify(msg) {
     clearTimeout(toastTimer);
@@ -471,8 +523,8 @@
   function edit() {
     const h = original.holders.find((a) => a.holder === selected);
     modal(
-      "Simulate a report",
-      `<p class="sub">Change only the closing total for ${owner(h).toLowerCase()} <span class="mono">${esc(short(h.holder))}</span>. All other totals start from the original report.</p>
+      "Edit reported balance",
+      `<p class="sub">Enter a closing balance for ${owner(h).toLowerCase()} <span class="mono">${esc(short(h.holder))}</span>.</p>
  <label for="entry">Reported amount in ${esc(p.symbol || "token units")}</label><input id="entry" inputmode="text" maxlength="65" value="${num(h.reported ?? h.closing)}">
  <div class="tools"><button id="exact" class="btn">Use stored total</button><button id="minus" class="btn">One unit short</button></div>
  <p class="hint">${p.decimals} decimal places · This only affects the local comparison.</p><div class="line end"><button class="primary" id="apply">Run comparison ${icon("arrow")}</button></div>`,
@@ -500,8 +552,8 @@
   }
   function importCase() {
     modal(
-      "Import a case",
-      `<p class="sub">Open a Recount case, or supply a new index report for <b>${esc(titles[active])}</b>. Files are processed locally.</p><label class="drop" id="drop" for="file" tabindex="0">${icon("upload", 25)}<b>Select or drop a JSON file</b><small>Up to 16 MiB · No private keys or personal data</small></label><input id="file" type="file" accept=".json,application/json" hidden>
+      "Import file",
+      `<p class="sub">Choose a Recount case or a wallet report for <b>${esc(titles[active])}</b>. Your file stays in this browser.</p><label class="drop" id="drop" for="file" tabindex="0">${icon("upload", 25)}<b>Choose or drop a JSON file</b><small>Up to 16 MiB</small></label><input id="file" type="file" accept=".json,application/json" hidden>
  <details id="pastebox"><summary>Paste JSON instead</summary><textarea spellcheck="false" id="paste" placeholder="Paste a case or index report" aria-label="Paste JSON"></textarea><button id="pasteBtn" class="primary">Check input</button></details><div class="line spacer"><button class="flat" data-action="bundle">${icon("down")}Example case</button>${bundle.report ? '<button class="flat" data-action="report">Example report</button>' : ""}</div>`,
     );
     const input = (raw) => {
@@ -515,7 +567,7 @@
         cases.custom = candidate;
         setCase("custom");
         $("modal").close();
-        notify("Imported locally · " + statuses[checked.state][1]);
+        notify("Imported · " + statuses[checked.state][1]);
       } catch (e) {
         $("problem").textContent =
           "Import stopped. " + String(e.message).slice(0, 250);
@@ -560,14 +612,14 @@
     const r = packet.result;
     modal(
       "Export review",
-      `<p class="sub">${esc(titles[active])} · ${esc(Studio.modes[mode])}</p>
+      `<p class="sub">${esc(titles[active])} · ${esc(modes[mode])}</p>
  <div class="callout ${idx[0]} spacer">${icon(idx[0])}<div><strong>${idx[1]}</strong><p>${esc(statusMessage()[1])}</p></div></div>
  ${r.proposal.map((c) => `<p class="spacer"><span class="mono">${short(c.holder)}</span> · ${fmt(c.ifReported)} → <b>${fmt(c.candidateAtEnd)}</b> ${esc(p.symbol || "")}</p>`).join("")}
- <p class="sub">The review records the diagnosis, holder IDs and exact amounts. The case file contains the original inputs for a new review. ${packet.simulation ? "The diagnosis is labeled as simulated." : ""}</p>
+ <p class="sub">Download the findings or the original records. ${packet.simulation ? "Your edits are saved separately." : ""}</p>
  <div class="tools spacer"><button class="primary" id="downloadReview">${icon("down")}Review JSON</button><button class="btn" data-action="bundle">Original case</button><button class="btn" id="print">Print / PDF</button></div>
- <div class="help spacer"><div class="line"><b>CI check · exit ${r.state === "INCOMPLETE" ? 2 : r.state === "MATCH" ? 0 : 1}</b>${packet.simulation ? '<button class="btn" id="saveSimulation">Save simulation</button>' : ""}</div>
- <p class="small spacer">Run this command from the project root with the downloaded ${packet.simulation ? "simulation" : "case"} file. Only an exact, complete match passes.</p>
- <div class="mono spacer">node engine/audit.cjs --ci recount-${active}-${packet.simulation ? "simulation" : "case"}.json</div></div>`,
+ <div class="help spacer"><div class="line"><b>CI check · exit ${r.state === "INCOMPLETE" ? 2 : r.state === "MATCH" ? 0 : 1}</b>${packet.simulation ? '<button class="btn" id="saveSimulation">Save changes</button>' : ""}</div>
+ <p class="small spacer">Run this command from the project root with the downloaded ${packet.simulation ? "edited" : "case"} file. Only an exact, complete match passes.</p>
+ <div class="mono spacer">node engine/audit.cjs --ci recount-${active}-${packet.simulation ? "edited" : "case"}.json</div></div>`,
     );
     if (packet.simulation) {
       $("saveSimulation").onclick = () =>
@@ -578,7 +630,7 @@
             scenario: mode,
             simulationNote: packet.note,
           },
-          "simulation",
+          "edited",
         );
     }
     $("downloadReview").onclick = () => {
@@ -612,47 +664,72 @@
     };
     $("print").onclick = () => {
       $("modal").close();
-      page = "review";
+      section = "holders";
       render();
       window.print();
     };
   }
-  $("repo").innerHTML = icon("git", 21);
-  $("imp").innerHTML = icon("upload", 16) + "Import case";
+
+  $("repo").innerHTML =
+    icon("git", 20) + "<span>GitHub</span>" + icon("out", 15);
+  $("imp").innerHTML = icon("upload", 17) + "Import file";
   document.addEventListener("click", async (e) => {
-    const el = e.target.closest("button");
+    const el = e.target.closest("button"),
+      opened = document.querySelector(".menu[open]");
+    if (opened && !opened.contains(e.target)) opened.open = false;
     if (!el) return;
     const d = el.dataset;
-    if (d.key) return setCase(d.key);
-    if (d.page) {
-      page = d.page;
-      render(true);
+    if (d.section || d.jump) {
+      section = d.section || d.jump;
+      $("details").outerHTML = details();
+      sizeAmounts();
+      if (d.jump)
+        $("details").scrollIntoView({
+          block: "start",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "instant"
+            : "smooth",
+        });
+      else
+        document
+          .querySelector(`[data-section="${section}"]`)
+          .focus({ preventScroll: true });
       return;
     }
     if (d.mode) {
+      if (opened) opened.open = false;
       if (d.mode === "amount") return edit();
       mode = d.mode;
-      render();
+      if (mode === "event") section = "activity";
+      else if (mode === "mapped" || mode === "original") section = "holders";
+      render(true);
       return;
     }
     if (d.owner) {
       selected = d.owner;
-      render();
-      $("focus")?.focus();
+      render(true);
+      $("focus")?.focus({ preventScroll: true });
       return;
     }
     if (d.copy) {
       try {
         await navigator.clipboard.writeText(d.copy);
-        notify("Copied to clipboard");
+        notify("Copied");
       } catch {
         notify("Select the text to copy it manually.");
       }
       return;
     }
     switch (d.action) {
-      case "home":
-        return setCase("legacy");
+      case "start":
+        $("modal").close();
+        location.hash = "app";
+        return;
+      case "help":
+        return guide();
+      case "watch":
+        return watch();
       case "close":
         return $("modal").close();
       case "export":
@@ -665,6 +742,32 @@
         return save(bundle, "case");
     }
   });
-  window.addEventListener("resize", plot);
-  setCase("legacy");
+  $("modal").addEventListener("close", () => {
+    if (!$("modal").open) $("modal").replaceChildren();
+  });
+  $("modal").onclick = (e) => {
+    if (e.target !== $("modal")) return;
+    const b = e.target.getBoundingClientRect();
+    if (
+      e.clientX < b.left ||
+      e.clientX > b.right ||
+      e.clientY < b.top ||
+      e.clientY > b.bottom
+    )
+      $("modal").close();
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      let menu = document.querySelector(".menu[open]");
+      if (menu) {
+        menu.open = false;
+        menu.querySelector("summary").focus();
+      }
+    }
+  });
+  window.addEventListener("hashchange", routing);
+  window.addEventListener("resize", () => {
+    if (onApp() && packet) plot();
+  });
+  routing();
 })();
