@@ -11,7 +11,7 @@
 </head><body>
 <header><div class="bar">
 <a class="brand" href="#" aria-label="Recount home"><svg width="38" height="38" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#182c2e"/><path d="M8 12H22L32 22M8 21H17L25 29" stroke="#ff6638" stroke-width="4.5" stroke-linejoin="round"/></svg>Recount</a>
-<nav aria-label="Main"><button data-action="help" class="explain">How it works</button>
+<nav aria-label="Main"><a href="#compare" id="compareLink">Compare checks</a><button data-action="help" class="explain">How it works</button>
 <a href="https://github.com/Supercoolkayy/recount" target="_blank" rel="noopener" id="repo" aria-label="GitHub repository">GitHub</a>
 <button id="imp" class="primary appOnly" data-action="import">Import file</button></nav>
 </div></header>
@@ -28,9 +28,12 @@
  <noscript>Enable JavaScript to compare balances in this browser.</noscript>
 </main>
 <main id="main" hidden></main>
+<main id="compare" hidden></main>
 <dialog id="modal" aria-labelledby="modalTitle"></dialog><div role="status" class="toast" id="toast" hidden></div>
 <script>/*ENGINE*/</script>
 <script id="inputs" type="application/json">/*DATA*/</script>
 <script>/*LOGIC*/</script>
+<script>/*BENCHMARK*/</script>
+<script>/*COMPARE*/</script>
 <script>/*UI*/</script>
 </body></html>

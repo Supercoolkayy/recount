@@ -50,6 +50,37 @@ assert.equal(seen.size, 12);
 assert.equal(Object.keys(xdr).length, seen.size);
 console.log("PASS  Recount reviewed the saved processor totals. Use replay.py to re-run upstream Go.");
 
+// Verify the recorded classifier findings against the same local evidence.
+// Only classify.py fetches the historical modules and runs the actual Go validator.
+const classification = read("classification.json");
+const {before, after, testnetLegacy, testnetCurrent} = classification.modules;
+const {profile} = snapshots.hitz;
+assert.equal(classification.commit, results.commit);
+assert.equal(classification.upstream, results.upstream);
+assert.equal(classification.upgrade.token, profile.token);
+assert.equal(classification.upgrade.ledger, profile.start);
+assert.equal(classification.upgrade.transaction, profile.receipts[0]);
+assert.equal(before.sha256, profile.previousVersion);
+assert.equal(after.sha256, profile.version);
+assert.equal(before.matchedSEP41, true);
+assert.equal(after.matchedSEP41, true);
+assert.deepEqual(before.absentOrIncompatibleFunctions, []);
+assert.deepEqual(after.absentOrIncompatibleFunctions, []);
+for (const topic of ["transfer", "mint", "burn", "approve"]) {
+  assert.ok(before.declaredFirstTopics.includes(topic + "_event"));
+  assert.ok(!before.declaredFirstTopics.includes(topic));
+  assert.ok(after.declaredFirstTopics.includes(topic));
+  assert.ok(!after.declaredFirstTopics.includes(topic + "_event"));
+}
+assert.deepEqual(classification.comparison.balanceTopicsChanged, ["burn", "mint", "transfer"]);
+assert.equal(classification.comparison.releaseApproved, false);
+const controls = read("../../../evidence/testnet/run.json").wasm;
+assert.equal(testnetLegacy.sha256, controls.legacy);
+assert.equal(testnetCurrent.sha256, controls.current);
+assert.equal(testnetLegacy.matchedSEP41, false);
+assert.equal(testnetCurrent.matchedSEP41, false);
+console.log("PASS  Saved classifier results match both HITZ hashes and both Testnet controls.");
+
 if (process.argv.length > 2) {
   const [mode, name, output] = process.argv.slice(2);
   if (mode !== "--export" || !Object.hasOwn(results.cases, name) || !output || process.argv.length !== 5) {

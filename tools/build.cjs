@@ -43,20 +43,33 @@ const replay = studio.readInput(JSON.stringify(upstreamReport), cases.hitz).revi
 const stale = R.review(studio.missedPayment(cases.standard));
 if (replay.state !== "REVIEW" || replay.gate.pass || stale.state !== "REVIEW" || stale.gate.pass)
   throw Error("Unexpected upstream or missed payment outcome");
-const data = { cases, upstreamReport, run: json("evidence/testnet/run.json") };
+const classification = json("integrations/wallet-backend/replay/classification.json");
+const { before, after } = classification.modules;
+const hp = cases.hitz.profile;
+if (classification.upgrade.ledger !== hp.start ||
+    classification.upgrade.token !== hp.token ||
+    !hp.receipts.includes(classification.upgrade.transaction) ||
+    before.sha256 !== hp.previousVersion || after.sha256 !== hp.version ||
+    !before.matchedSEP41 || !after.matchedSEP41 ||
+    !["mint","transfer","burn"].every(name => before.declaredFirstTopics.includes(name+"_event") &&
+      after.declaredFirstTopics.includes(name) && classification.comparison.balanceTopicsChanged.includes(name)))
+  throw Error("HITZ interface evidence differs from the archived upgrade");
+const data = { cases, upstreamReport, classification, run: json("evidence/testnet/run.json") };
 const parts = {
   FONT: fs.readFileSync(path.join(base, "web/Inter.woff2")).toString("base64"),
   HERO: fs
     .readFileSync(path.join(base, "web/receipts.webp"))
     .toString("base64"),
-  CSS: text("web/style.css"),
+  CSS: text("web/style.css") + "\n" + text("web/compare.css"),
+  BENCHMARK: text("engine/benchmark.cjs"),
+  COMPARE: text("web/compare.js"),
   ENGINE: text("engine/recount.cjs"),
   LOGIC: text("web/scenarios.js"),
   UI: text("web/app.js"),
   DATA: JSON.stringify(data).replaceAll("<", "\\u003c"),
 };
 const html = text("web/shell.html").replace(
-  /\/\*(FONT|HERO|CSS|ENGINE|LOGIC|UI|DATA)\*\//g,
+  /\/\*(FONT|HERO|CSS|ENGINE|LOGIC|UI|DATA|BENCHMARK|COMPARE)\*\//g,
   (_, name) => parts[name],
 );
 const output = path.join(base, "docs", "index.html");

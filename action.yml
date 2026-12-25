@@ -1,0 +1,26 @@
+name: Recount wallet release check
+description: Verify an operator signature and compare a pinned Stellar case with a separate wallet export.
+inputs:
+  evidence:
+    description: Path to the approved Recount case in the checkout
+    required: true
+  report:
+    description: Path to the original operator JSON in the checkout
+    required: true
+  signature:
+    description: Path to the detached 64-byte Ed25519 signature
+    required: true
+  public_key:
+    description: Independent operator verification key in base64 SPKI DER
+    required: true
+  case_sha256:
+    description: Independently approved SHA-256 of the exact evidence file
+    required: true
+outputs:
+  decision:
+    description: PASS, BLOCK or INVALID
+  reason:
+    description: Fixed, non-sensitive reason code
+runs:
+  using: node24
+  main: engine/signed.cjs

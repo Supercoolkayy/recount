@@ -40,6 +40,24 @@ The command compares all three newly calculated reports against results.json. To
 
 This reads the original event bytes from [Stellar Testnet](https://soroban-testnet.stellar.org/) and [the Mainnet archive RPC](https://archive-rpc.lightsail.network/). It compares each event with the pinned input and fails if a provider no longer serves a transaction. Stellar Testnet history can expire or reset. The checked-in replay does not need these RPCs.
 
+## Check a contract upgrade before deployment
+
+Both historical HITZ modules passed the pinned backend’s [SEP-41 function signature check](https://github.com/stellar/wallet-backend/blob/eea2871d4207b3496fd1d729df3b7bea7a3c9ff5/internal/services/sep41/validator.go). Their declared first event topics changed from `mint_event`, `transfer_event`, `burn_event` and `approve_event` to `mint`, `transfer`, `burn` and `approve`. This explains why a wallet team should check opening balances even when both modules qualify for indexing. The two deliberately minimal Testnet modules failed the signature check as expected.
+
+To screen your own compiled Wasm pair, use the Go and Python setup above. The command reads files locally and skips Stellar RPC. Git and Go can still fetch dependencies unless you provide a pinned checkout and a populated Go cache.
+
+    python integrations/wallet-backend/replay/classify.py --compare old.wasm candidate.wasm
+
+With `--compare`, exit 1 requests review if either module fails the signature check, either declares no recognized balance prefix, or the set of recognized prefixes changes. The prefixes checked are `mint`, `transfer`, `burn` and `clawback`. Exit 2 means verification could not complete. Exit 0 only means those warnings were absent. First topics omit event payloads and dynamic emissions. A contract can omit event declarations or emit different events at runtime. Always compare actual receipts and contract storage. No static check approves release.
+
+To reproduce the archived HITZ result, run without `--compare`.
+
+    python integrations/wallet-backend/replay/classify.py
+
+The command takes the two expected SHA-256 hashes from the recorded executable update at ledger 65,293,237. It retrieves the earlier module from a restoration at ledger 65,292,464 and the replacement from an upload at 65,290,884 via read-only Mainnet archive RPC. The upload predates the change of active code. The script verifies transaction IDs, success, code hashes and both local Testnet control hashes. A temporary Go overlay calls upstream `ExtractSpec` and `Validator.Match`. Modules are compiled for inspection without instantiation or invocation. The temporary directory is removed after the test.
+
+Exit 0 in historical mode means the results reproduced classification.json, including its review warnings. The file contains hashes, receipt references and interface findings. No HITZ binaries are distributed. The offline check.cjs command checks these recorded findings against local evidence without downloading the modules. Both modes support `--upstream PATH` and `--out NEW-FILE.json`. Specifying an output file saves the new analysis and skips comparison to classification.json.
+
 ## Optional PostgreSQL persistence test
 
 The ordinary replay stops at staged deltas. For an independent database round trip, run the following as an unprivileged user with Git, Go, Node, Python and the PostgreSQL **server** binaries installed. On Ubuntu the binaries come from the postgresql package. Use a virtual environment for pip.
@@ -56,4 +74,4 @@ On Windows, pass the full path to the folder containing initdb.exe and pg_ctl.ex
 
 ## Limits
 
-We explicitly mark each address as tracked in the test harness. The Testnet contracts demonstrate a specific event behavior and do not implement a complete SEP-41 interface. Neither experiment runs an upstream validator, wallet client, full ingestion pipeline or GraphQL service. These tests cannot establish a real operator’s opening balances, deployment history or customer-facing display. A separate operator export is required to validate an actual index.
+The processor and database experiments explicitly mark each address as tracked. The separate signature check establishes whether the pinned validator would match the supplied modules. It does not run automatic contract discovery, metadata enrichment, a wallet client, the full ingestion pipeline or a GraphQL service. These tests cannot establish a real operator’s opening balances, deployment history or customer-facing display. A separate operator export is required to validate an actual index.

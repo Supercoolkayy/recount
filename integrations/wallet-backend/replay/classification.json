@@ -1,0 +1,141 @@
+{
+  "commit": "eea2871d4207b3496fd1d729df3b7bea7a3c9ff5",
+  "comparison": {
+    "added": [
+      "admin_renounced_event",
+      "approve",
+      "burn",
+      "integrity_drift_event",
+      "mint",
+      "transfer",
+      "upgrade_cancelled_event",
+      "upgrade_proposed_event",
+      "upgraded_event"
+    ],
+    "balanceTopicsChanged": [
+      "burn",
+      "mint",
+      "transfer"
+    ],
+    "releaseApproved": false,
+    "removed": [
+      "approve_event",
+      "burn_event",
+      "mint_event",
+      "transfer_event"
+    ],
+    "reviewReasons": [
+      "At least one module declares no recognized balance event prefix.",
+      "Recognized balance event prefixes change across versions."
+    ]
+  },
+  "method": "ExtractSpec + sep41.Validator.Match",
+  "modules": {
+    "after": {
+      "absentOrIncompatibleFunctions": [],
+      "bytes": 27591,
+      "declaredFirstTopics": [
+        "admin_changed_event",
+        "admin_renounced_event",
+        "approve",
+        "burn",
+        "initialized_event",
+        "integrity_drift_event",
+        "mint",
+        "pool_registered_event",
+        "router_registered_event",
+        "transfer",
+        "upgrade_cancelled_event",
+        "upgrade_proposed_event",
+        "upgraded_event",
+        "vaulted_event"
+      ],
+      "functionCount": 36,
+      "matchedSEP41": true,
+      "sha256": "af53185dfc0e73a4502425d30cea74487ee4bf4d23fcabd32c5f1013626c5d2d",
+      "specEntries": 52
+    },
+    "before": {
+      "absentOrIncompatibleFunctions": [],
+      "bytes": 22310,
+      "declaredFirstTopics": [
+        "admin_changed_event",
+        "approve_event",
+        "burn_event",
+        "initialized_event",
+        "mint_event",
+        "pool_registered_event",
+        "router_registered_event",
+        "transfer_event",
+        "vaulted_event"
+      ],
+      "functionCount": 30,
+      "matchedSEP41": true,
+      "sha256": "befa64d9d56feba32e18e09f1c364b8a4d863016337bb933ba12cc5c0a8e5b08",
+      "specEntries": 40
+    },
+    "testnetCurrent": {
+      "absentOrIncompatibleFunctions": [
+        "allowance",
+        "approve",
+        "balance",
+        "burn",
+        "burn_from",
+        "decimals",
+        "name",
+        "symbol",
+        "transfer",
+        "transfer_from"
+      ],
+      "bytes": 4537,
+      "declaredFirstTopics": [
+        "transfer"
+      ],
+      "functionCount": 2,
+      "matchedSEP41": false,
+      "sha256": "39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf",
+      "specEntries": 3
+    },
+    "testnetLegacy": {
+      "absentOrIncompatibleFunctions": [
+        "allowance",
+        "approve",
+        "balance",
+        "burn",
+        "burn_from",
+        "decimals",
+        "name",
+        "symbol",
+        "transfer",
+        "transfer_from"
+      ],
+      "bytes": 6577,
+      "declaredFirstTopics": [
+        "mint",
+        "mint_event"
+      ],
+      "functionCount": 4,
+      "matchedSEP41": false,
+      "sha256": "585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912",
+      "specEntries": 6
+    }
+  },
+  "upgrade": {
+    "code": {
+      "after": {
+        "action": "created",
+        "ledger": 65290884,
+        "transaction": "fa0366a8d10593f31104caa5a5791bf5f8045f932cec82589b2bcd63ef54087d"
+      },
+      "before": {
+        "action": "restored",
+        "ledger": 65292464,
+        "transaction": "103f2d1dfb3eec09e0693ef867fefe4ae89854c0d9734f4a8e23a68302702012"
+      }
+    },
+    "ledger": 65293237,
+    "token": "CBAPZAZNNB4X3VPXV2LYA5RMV7XHXIVREES2GG7R5GUXDZ4R4CKOY4EU",
+    "transaction": "b7912b4befbce045f956e1f8ed2ab77b608ad0426e6d74e634a161a952ad3f57"
+  },
+  "upstream": "stellar/wallet-backend"
+}
