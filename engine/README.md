@@ -18,11 +18,21 @@ node engine/audit.cjs engine/control/controlB.json engine/control/controlB.profi
 
 The first two case files contain real Testnet ledger extracts. Their index reports are local simulations of a reader that recognizes standard event names. Both contracts end with 65 units for the sender and 35 for the receiver. Only the legacy example projects −35 for the sender. Its first event was named `mint_event`. The newer event name is `mint`.
 
-The CLI defaults to the historical HITZ comparison. Add `--ci` to block a release on any outcome except `MATCH`. A reportable difference exits 1 under this option. Missing or malformed evidence exits 2. Without `--ci`, all completed analyses exit 0. The CLI always prints the result as JSON unless help was requested.
+The CLI defaults to the historical HITZ comparison. It prints JSON unless help was requested. Use `-` in place of a bundle path to read a single UTF-8 bundle from standard input.
+
+**`MATCH` checks arithmetic. `gate.pass` also requires an operator declaration.** All shipped examples block release, including the standard Testnet case above. Its arithmetic matches but its index is simulated, so `--ci` exits 1.
+
+| Exit | With `--ci` | Without `--ci` |
+| --- | --- | --- |
+| 0 | A complete match and an in-scope, operator-attested export. | Any completed analysis. |
+| 1 | An unresolved finding, missing totals, simulation or absent or invalid declaration. | Unused. |
+| 2 | Invalid input, conflicting report scope or incomplete evidence. | Same. |
+
+The JSON `gate` object contains `pass`, `code` and `reason`. Its code always reflects CI policy.
 
 | Result | Meaning | Action |
 | --- | --- | --- |
-| `MATCH` | Every supplied holder total agrees and the touched set is fully covered. | Accept only for that exact ledger and scope. |
+| `MATCH` | Every supplied holder total agrees and the touched set is fully covered. | Check `gate` and verify the source independently. |
 | `REVIEW` | Event movements reconcile but at least one reported balance differs. | Inspect each holder’s finding before deciding what to do. |
 | `DIVERGENCE` | A net event change differs from a storage change in at least one operation. | Investigate the first nonzero residual in the timeline. |
 | `NO_COMPLETE_REPORT` | Arithmetic reconciles, but some or all reported totals are missing. | Obtain an export for the same closing ledger. |
@@ -40,6 +50,26 @@ Use [the standard Testnet bundle](../evidence/standard.json) as a complete examp
 - **Opening** is a separate bundle with a null report from the immediately preceding contract version. Its ledgers must meet the main interval with no gap. Recount verifies hash linkage, contract identity, code lineage, modification sequences and touched balances across the boundary. The independent historical HITZ witness selected by `--early` has a gap, so it cannot serve as an opening bundle.
 
 For application code use `Recount.review(Recount.parseJSON(text))`. The same source exports a CommonJS module and a browser global when loaded as a classic script. Catch parse errors. Render returned strings as text. The strict parser rejects duplicate fields including escaped equivalents, unsafe numeric literals and excessively nested input. The CLI accepts files up to 16 MiB. Direct `examine(data, profile, balances)` accepts an already validated balance map and skips report metadata checks, so use `review` for external input.
+
+## Check a wallet export
+
+Start from original ledger evidence. Generate a blank, scoped request with `node integrations/wallet-backend/request.cjs case.json request.json`. Obtain the balances from one read-only snapshot of the wallet index at the exact closing ledger. Never fill them from Recount's computed balances. An absent row cannot establish zero.
+
+Return a standalone report with the request's network, token, version, end, lastHash, decimals and raw units. A supplied `version` must match the profile. Older reports without a version remain readable. Name the producer in `source` and supply an integer string for each requested address. Fill `report.provenance` as follows.
+
+| Field | Operator declaration |
+| --- | --- |
+| `kind` | Exactly `operator-export`. |
+| `system`, `snapshot` | Identify the actual index service and the exact database snapshot. Use nonempty, trimmed labels of up to 160 characters each. Keep credentials out of labels. |
+| `ledger`, `ledgerHash` | Independently check the snapshot position and network. The values must match `end` and `lastHash`. |
+| `capturedAt` | Actual UTC capture time in ISO 8601 with `Z` or `+00:00`, at or after ledger close and no later than the checking machine's clock. |
+| `attested` | Boolean `true` only when the operator confirms the totals came from that snapshot. |
+
+Run `node integrations/wallet-backend/check.cjs case.json report.json`. This command replaces only the comparison in memory and exits with `gate.code`. A saved simulation remains a simulation. An isolated replay, historical reproduction or local index rebuild can demonstrate arithmetic but cannot supply an operator declaration.
+
+In code, `Recount.checkProvenance(report, data, profile)` checks the declaration and report scope. It does not replay receipts or establish complete coverage. Use `Recount.review(bundle).gate.pass` for the full check.
+
+**Trust boundary.** The declaration is self-attested. Recount checks consistency and rejects marked simulations. It cannot authenticate an operator, detect a deliberately relabeled export or establish that the selected ledger is current. Verify the operator, delivery channel, expected ledger and case independently before relying on this check.
 
 ## Scope and provenance
 

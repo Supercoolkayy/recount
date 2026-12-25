@@ -522,7 +522,7 @@ test("CLI exit codes separate a disagreement from an invalid input", () => {
     [["--ci", "--early"], 1, "NO_COMPLETE_REPORT"],
     [["--ci", "report.json"], 2, "INCOMPLETE"],
     [["--ci", "../evidence/legacy.json"], 1, "REVIEW"],
-    [["--ci", "../evidence/standard.json"], 0, "MATCH"],
+    [["--ci", "../evidence/standard.json"], 1, "MATCH"],
     [["--ci", "snapshot.json", "v2.json", "report.json"], 1, "REVIEW"],
   ]) {
     const r = spawnSync(process.execPath, ["audit.cjs", ...args], {
@@ -530,6 +530,180 @@ test("CLI exit codes separate a disagreement from an invalid input", () => {
       encoding: "utf8",
     });
     assert.equal(r.status, code);
-    assert.equal(parseJSON(r.stdout).state, state);
+    const result = parseJSON(r.stdout);
+    assert.equal(result.state, state);
+    if (args.includes("--ci")) assert.equal(result.gate.code, code);
+  }
+});
+
+// Test-only inputs exercise the declaration format, without claiming a real
+// wallet operator supplied data or publishing an attested example.
+const { checkProvenance } = require("./recount.cjs");
+function template() {
+  const b = example();
+  b.report = require("../web/scenarios.js").requestReport(b);
+  return b;
+}
+function complete(b = template()) {
+  b.report.balances = { ...obs, [accounts[0]]: "895464242420347" };
+  Object.assign(b.report.provenance, {
+    system: "stellar/wallet-backend",
+    snapshot: "pg:00024-0002303-1",
+    capturedAt: new Date(
+      (Number(b.data.window.at(-1).timestamp) + 1) * 1000,
+    ).toISOString(),
+    attested: true,
+  });
+  return b;
+}
+test("Completing an operator template requires metadata and independent totals", () => {
+  const b = template();
+  assert.equal(checkProvenance(b.report, b.data, b.profile).valid, false);
+  assert.equal(review(b).state, "INCOMPLETE");
+  assert.deepEqual(Object.values(b.report.balances), ["", ""]);
+  complete(b);
+  const r = review(b);
+  assert.equal(r.state, "MATCH");
+  assert.equal(r.gate.pass, true);
+  assert.equal(r.gate.code, 0);
+  assert.match(r.gate.reason, /not authenticated/);
+  const browser = browserEngine();
+  assert.equal(
+    browser.review(browser.parseJSON(JSON.stringify(b))).gate.pass,
+    true,
+  );
+  b.report.balances = obs;
+  assert.equal(checkProvenance(b.report, b.data, b.profile).valid, true);
+  assert.equal(review(b).state, "REVIEW");
+  assert.equal(review(b).gate.pass, false);
+});
+const { check } = require("../integrations/wallet-backend/check.cjs");
+test("A separate wallet report replaces only the comparison, never the case scope or flags", () => {
+  const b = example();
+  const report = complete().report;
+  const saved = structuredClone(b);
+  assert.equal(check(b, report).gate.code, 0);
+  assert.deepEqual(b, saved);
+  assert.equal(check({ ...b, simulation: true }, report).gate.code, 1);
+  assert.equal(check(b, { ...report, simulation: true }).gate.code, 1);
+  assert.equal(check(b, { ...report, end: report.end - 1 }).gate.code, 2);
+  assert.throws(() => check(b, { ...report, report: null }));
+  assert.throws(() => check(b, null));
+  report.provenance.kind = "isolated-replay";
+  report.provenance.attested = false;
+  const r = check(b, report);
+  assert.equal(r.state, "MATCH");
+  assert.equal(r.gate.code, 1);
+});
+test("The wallet CLI rejects a report from another contract and malformed arguments", () => {
+  for (const args of [
+    ["../evidence/legacy.json", "report.json"],
+    ["../evidence/legacy.json"],
+  ]) {
+    const r = require("node:child_process").spawnSync(
+      process.execPath,
+      ["../integrations/wallet-backend/check.cjs", ...args],
+      { cwd: __dirname, encoding: "utf8" },
+    );
+    assert.equal(r.status, 2);
+    assert.equal(parseJSON(r.stdout).gate.code, 2);
+  }
+});
+test("Incomplete, stale or invalid declarations block CI without changing arithmetic", () => {
+  for (const change of [
+    (b) => delete b.report.provenance,
+    (b) => (b.report.provenance = null),
+    (b, a) => delete a.kind,
+    (b, a) => (a.kind = "balance-export"),
+    (b, a) => (a.system = " "),
+    (b, a) => (a.snapshot = "TODO"),
+    (b, a) => (a.snapshot = 23),
+    (b, a) => a.ledger--,
+    (b, a) => (a.ledgerHash = "0".repeat(64)),
+    (b, a) => (a.capturedAt = "2026-02-31T00:00:00Z"),
+    (b, a) => (a.capturedAt = "2026-11-04T23:15:06"),
+    (b, a) => (a.capturedAt = "2099-01-01T00:00:00Z"),
+    (b, a) =>
+      (a.capturedAt = new Date(
+        (Number(b.data.window.at(-1).timestamp) - 1) * 1000,
+      ).toISOString()),
+    (b, a) => (a.attested = false),
+    (b, a) => (a.attested = "true"),
+    (b, a) => delete a.attested,
+  ]) {
+    const b = complete();
+    change(b, b.report.provenance);
+    assert.equal(
+      checkProvenance(b.report, b.data, b.profile).valid,
+      false,
+      String(change),
+    );
+    const r = review(b);
+    assert.equal(r.state, "MATCH");
+    assert.equal(r.gate.code, 1);
+    assert.equal(r.gate.pass, false);
+  }
+});
+test("A different report ledger, hash or explicit version invalidates the comparison", () => {
+  for (const change of [
+    (report) => report.end--,
+    (report) => (report.lastHash = "0".repeat(64)),
+    (report) => (report.version = "0".repeat(64)),
+  ]) {
+    const b = complete();
+    change(b.report);
+    assert.equal(checkProvenance(b.report, b.data, b.profile).valid, false);
+    assert.equal(review(b).state, "INCOMPLETE");
+    assert.equal(review(b).gate.code, 2);
+  }
+});
+test("Simulation markers and historical reproductions veto an apparent declaration", () => {
+  for (const change of [
+    (b) => (b.simulation = true),
+    (b) => (b.scenario = "mapped"),
+    (b) => (b.data.localSimulation = true),
+    (b) => (b.report.source = "Local simulation / version-aware replay"),
+    (b) => (b.report.source = statement.source),
+    (b) => (b.report.provenance.snapshot = "demo-2026"),
+    (b) => (b.report.provenance.simulated = true),
+  ]) {
+    const b = complete();
+    change(b);
+    assert.equal(review(b).state, "MATCH");
+    assert.equal(review(b).gate.pass, false, String(change));
+  }
+  const b = structuredClone(require("../evidence/standard.json"));
+  b.report.provenance = {
+    ...complete().report.provenance,
+    ledger: b.report.end,
+    ledgerHash: b.report.lastHash,
+    capturedAt: new Date(
+      Number(b.data.window.at(-1).timestamp) * 1000,
+    ).toISOString(),
+  };
+  assert.equal(review(b).gate.pass, false);
+  b.report.source = "Wallet operator export";
+  assert.equal(review(b).gate.pass, true);
+  b.opening.simulation = true;
+  assert.equal(review(b).gate.pass, false);
+});
+test("Piped CLI inputs only clear CI with an in-scope operator declaration", () => {
+  const { spawnSync } = require("node:child_process");
+  const stale = complete();
+  stale.report.provenance.ledger--;
+  for (const [input, code] of [
+    [JSON.stringify(complete()), 0],
+    [JSON.stringify(stale), 1],
+    [JSON.stringify({ ...complete(), simulation: true }), 1],
+    ["{", 2],
+    [Buffer.from([0xff]), 2],
+  ]) {
+    const r = spawnSync(process.execPath, ["audit.cjs", "--ci", "-"], {
+      input,
+      encoding: "utf8",
+      cwd: __dirname,
+    });
+    assert.equal(r.status, code, r.stderr || r.stdout.slice(0, 500));
+    assert.equal(parseJSON(r.stdout).gate.code, code);
   }
 });
