@@ -1,0 +1,316 @@
+.interface-proof {
+  margin: 18px 0;
+  padding: 19px;
+  background: #f4f8f6;
+  border-radius: 13px;
+  font-size: 14px;
+}
+.interface-proof h3 {
+  font-size: 18px;
+  color: var(--ink);
+  margin: 0;
+}
+.interface-proof > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 15px;
+  padding: 15px 0;
+}
+.interface-proof > div > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.interface-proof b {
+  color: var(--ink);
+}
+.interface-proof code {
+  color: var(--green);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.interface-proof p {
+  margin-bottom: 9px;
+  max-width: 85ch;
+}
+#compareLink {
+  font-size: 15px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 540;
+}
+#compareLink:hover,
+.bench-nav a:hover {
+  text-decoration: underline;
+}
+.comparing #compareLink {
+  display: none;
+}
+.comparing header {
+  border-bottom: 1px solid var(--line);
+}
+.comparing .bar {
+  height: 74px;
+  width: min(1112px, 92%);
+}
+#compare {
+  width: min(1112px, 92%);
+  margin: 0 auto;
+  padding-bottom: 50px;
+}
+.bench-nav,
+.bench-score > div,
+.bench-flags > div,
+.bench-bottom,
+.bench-fields,
+.bench-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.bench-nav {
+  margin: 26px 0;
+  font-size: 14px;
+  font-weight: 580;
+}
+.bench-nav a {
+  text-decoration: none;
+}
+#compare h1 {
+  font-size: clamp(32px, 4.25vw, 55px);
+  font-weight: 660;
+  letter-spacing: -0.06em;
+  line-height: 1.06;
+}
+#compare h1 span {
+  color: var(--warm);
+}
+#compare p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  max-width: 74ch;
+}
+#compare .bench-intro {
+  font-size: 17px;
+  margin: 13px 0 20px;
+  max-width: 84ch;
+}
+.bench-actions {
+  justify-content: flex-start;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+.bench-actions button {
+  min-height: 43px;
+  font-size: 14px;
+}
+.bench-actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+#benchStatus,
+#benchRange {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#benchStatus {
+  margin-left: 7px;
+}
+.bench-grid {
+  display: grid;
+  grid-template-columns: 0.92fr 1.08fr;
+  gap: 22px;
+  margin: 26px 0 14px;
+}
+.bench-grid section {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 20px;
+  padding: clamp(18px, 2.3vw, 32px);
+  min-width: 0;
+}
+.bench-grid h2 {
+  font-weight: 640;
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin-bottom: 10px;
+}
+.bench-bars {
+  margin: 26px 0;
+}
+.bench-score + .bench-score {
+  margin-top: 19px;
+}
+.bench-score > div {
+  font-size: 15px;
+  font-weight: 540;
+}
+.bench-score b {
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
+}
+.bench-score.recount > div {
+  font-weight: 690;
+  color: var(--green);
+}
+.bench-score .bench-scale {
+  gap: 4px;
+  margin-top: 7px;
+}
+.bench-scale i {
+  flex: 1;
+  height: 12px;
+  border-radius: 3px;
+  background: #eff1ef;
+}
+.bench-scale .hit {
+  background: #76918c;
+}
+.bench-scale .hit:nth-child(5),
+.bench-scale i:nth-child(5) {
+  margin-left: 4px;
+}
+.recount .bench-scale .hit {
+  background: var(--green);
+}
+.bench-limit {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+#benchBlind {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 610;
+}
+.bench-fields {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 10px;
+  margin: 17px 0 16px;
+}
+.bench-fields label {
+  display: block;
+  font-weight: 600;
+  font-size: 12px;
+  min-width: 0;
+}
+.bench-fields select {
+  display: block;
+  padding: 10px 8px;
+  max-width: 100%;
+  width: 100%;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 530;
+  background: white;
+  border: 1px solid #c9d2cf;
+  border-radius: 9px;
+  margin-top: 5px;
+}
+.bench-flags {
+  margin: 10px 0 17px;
+}
+.bench-flags > div {
+  font-size: 14px;
+  font-weight: 520;
+  border-bottom: 1px solid #e7ebe8;
+  padding: 8px 0;
+}
+.bench-flags b {
+  font-size: 13px;
+  font-weight: 610;
+}
+.bench-flags b::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.bench-flags .caught {
+  color: var(--green);
+}
+.caught::before {
+  background: currentColor;
+}
+.bench-flags .missed {
+  color: #95431f;
+}
+.bench-flags .missed::before {
+  background: var(--warm);
+}
+.bench-bottom {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.bench-more {
+  padding: 7px 0 25px;
+}
+.bench-more summary {
+  font-weight: 580;
+  font-size: 15px;
+}
+.bench-more p {
+  margin-top: 12px;
+}
+.bench-more code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 890px) {
+  .bench-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .bench-bars {
+    margin: 18px 0;
+  }
+  .bench-score + .bench-score {
+    margin-top: 14px;
+  }
+  #compare {
+    max-width: 690px;
+  }
+  .inapp #compareLink {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  #compareLink {
+    display: none;
+  }
+  .bench-nav {
+    margin: 19px 0 24px;
+  }
+  #benchStatus {
+    margin: 1px 0 0;
+    width: 100%;
+  }
+  .bench-grid {
+    margin-top: 17px;
+  }
+  #compare .bench-intro {
+    font-size: 16px;
+  }
+  #compare p {
+    font-size: 14px;
+  }
+  .bench-fields {
+    grid-template-columns: 1fr;
+  }
+  .bench-fields select {
+    font-size: 16px;
+  }
+  .bench-actions button {
+    padding: 10px 13px;
+  }
+  .comparing .bar {
+    height: 65px;
+  }
+}

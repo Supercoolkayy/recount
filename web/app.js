@@ -522,6 +522,22 @@
       ? "Archived Stellar transactions paired with an example wallet report. The report counts standard event names only."
       : "Historical Stellar transactions. Supply a wallet report for the same ledger to compare balances.";
   }
+  function interfaceEvidence() {
+    if (active !== "upstream" && active !== "hitz") return "";
+    const c = evidence.classification;
+    const row = (id, title) => {
+      const module = c.modules[id];
+      const names = module.declaredFirstTopics.filter(name => /^(mint|transfer|burn)(_event)?$/.test(name));
+      return `<div><b>${title}</b><span>${module.matchedSEP41 ? "Functions match SEP-41" : "Review functions"}</span>
+        <code>${names.map(esc).join(" · ")}</code>${txLink(c.upgrade.code[id].transaction,p.network)}</div>`;
+    };
+    return `<section class="interface-proof">
+      <h3>Same token interface, different event names</h3>
+      <div>${row("before","Before the upgrade")}${row("after","After the upgrade")}</div>
+      <p>Both code versions passed the wallet backend’s function check. An index listening for <code>mint</code> can miss a credit named <code>mint_event</code>. These names come from the contract declarations. Check the transactions for what actually ran.</p>
+      ${link(repo+"/blob/main/integrations/wallet-backend/replay/classification.json","Compare the two contracts")}
+    </section>`;
+  }
   function records() {
     const r = original,
       m = evidence.run.cases.find(
@@ -541,7 +557,7 @@
       ...r.holders.map((h) => [owner(h), h.holder]),
     ];
     return `<div class="records"><div class="line"><h2>Original records</h2><div class="tools"><button class="btn" data-action="bundle">${icon("down")}Case JSON</button>${bundle.report ? `<button class="btn" data-action="report">${icon("down")}Wallet report</button>` : ""}</div></div>
-   <p class="sub">${source()}</p>${requestButton()}<div class="keys"><div><small>Ledgers</small><span>${sep(r.opening?.start || p.start)} – ${sep(p.end)}</span></div>
+   <p class="sub">${source()}</p>${interfaceEvidence()}${requestButton()}<div class="keys"><div><small>Ledgers</small><span>${sep(r.opening?.start || p.start)} – ${sep(p.end)}</span></div>
    ${rows
      .filter((x) => x[1])
      .map(
@@ -583,7 +599,7 @@
    <li><b>Find the difference.</b><p>Select an account, then open Activity to check each credit and payment. Records links you to the original transactions.</p></li>
    <li><b>Check the fix.</b><p>If an opening credit is missing, rebuild the index locally. Export the findings for your team. Your wallet stays untouched.</p></li></ol>
    <div class="line"><button class="primary" data-action="start">${onApp() ? "Back to app" : "Open app"} ${icon("arrow", 18)}</button>${link(repo + "/blob/main/tools/from_rpc.md", "Prepare a case")}</div>
-   <p class="sub">${link("review.html", "Give developer feedback in 3 minutes")}</p>`,
+   <p class="sub"><a href="#compare" data-compare>Compare eight failure cases</a> · ${link("review.html", "Try three decisions")}</p>`,
     );
   }
   function watch() {
@@ -600,10 +616,19 @@
   const onApp = () => location.hash === "#app" || Object.hasOwn(sharedCases, location.hash);
   function routing() {
     const open = onApp();
+    const compare = location.hash === "#compare";
     $("modal").close();
     document.body.classList.toggle("inapp", open);
-    $("home").hidden = open;
+    document.body.classList.toggle("comparing", compare);
+    $("home").hidden = open || compare;
+    $("compare").hidden = !compare;
     $("main").hidden = !open;
+    if (compare) {
+      document.title = "Recount — Compare balance checks";
+      window.showComparison($("compare"), cases);
+      window.scrollTo(0, 0);
+      return;
+    }
     document.title = open
       ? "Recount — Balance check"
       : "Recount — Find wallet balance errors";
@@ -847,6 +872,7 @@
     icon("git", 20) + "<span>GitHub</span>" + icon("out", 15);
   $("imp").innerHTML = icon("upload", 17) + "Import file";
   document.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-compare]")) $("modal").close();
     const el = e.target.closest("button"),
       opened = document.querySelector(".menu[open]");
     if (opened && !opened.contains(e.target)) opened.open = false;
