@@ -1,0 +1,24 @@
+{
+  "token": "CBAPZAZNNB4X3VPXV2LYA5RMV7XHXIVREES2GG7R5GUXDZ4R4CKOY4EU",
+  "network": "stellar:pubnet",
+  "decimals": 7,
+  "symbol": "HITZ",
+  "version": "af53185dfc0e73a4502425d30cea74487ee4bf4d23fcabd32c5f1013626c5d2d",
+  "previousVersion": "befa64d9d56feba32e18e09f1c364b8a4d863016337bb933ba12cc5c0a8e5b08",
+  "start": 65293237,
+  "end": 65293433,
+  "firstHash": "d18e8d49771d9548782a1a030e330a13cf85e2a2bea3c1f769b30efeb102a322",
+  "lastHash": "303fa924121a909b1d863e814d2d24951b2de569e45253a1fa8d79d1048fe236",
+  "receipts": [
+    "b7912b4befbce045f956e1f8ed2ab77b608ad0426e6d74e634a161a952ad3f57",
+    "3b4e9501d828f309578d0948b30f2596b7f5aa04f9e8d57ef4dbd0468e1899ff",
+    "ce519fd0872dff7bcce540c74ffacc04a5a8cabd4c7eb45c31f7b14d32284e8c",
+    "24c4c4f6374a452afac22eaa7f3794c1193590ca3ba7c729b068c2014ab00f6c"
+  ],
+  "neutralKeys": [
+    "ApprovedPools"
+  ],
+  "neutralEvents": [
+    "pool_registered_event"
+  ]
+}

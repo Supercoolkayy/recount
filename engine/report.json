@@ -1,0 +1,13 @@
+{
+  "source": "https://github.com/stellar/wallet-backend/issues/824",
+  "network": "stellar:pubnet",
+  "token": "CBAPZAZNNB4X3VPXV2LYA5RMV7XHXIVREES2GG7R5GUXDZ4R4CKOY4EU",
+  "decimals": 7,
+  "units": "raw",
+  "end": 65293433,
+  "lastHash": "303fa924121a909b1d863e814d2d24951b2de569e45253a1fa8d79d1048fe236",
+  "balances": {
+    "GCAETBNBFKVGLYFXKCLMKT6ZVHFXHRSDFSEW7ODIUJYC6R7H2QJ6OKGU": "-88425026799475",
+    "CDEISYZM526FZJ4PDWNVKD7UHXFO4ATT46K47YTUQAOLWZQV64ANNBWU": "88425026799475"
+  }
+}

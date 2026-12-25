@@ -1,0 +1,22 @@
+{
+  "token": "CBAPZAZNNB4X3VPXV2LYA5RMV7XHXIVREES2GG7R5GUXDZ4R4CKOY4EU",
+  "network": "stellar:pubnet",
+  "version": "befa64d9d56feba32e18e09f1c364b8a4d863016337bb933ba12cc5c0a8e5b08",
+  "start": 62767253,
+  "end": 62767253,
+  "firstHash": "3149afb421cacb8c9ff3083bac8a2984838a7ef0f395400b3991e7c8300edca4",
+  "lastHash": "3149afb421cacb8c9ff3083bac8a2984838a7ef0f395400b3991e7c8300edca4",
+  "receipts": [
+    "65a3d6268eeaa0743f4bd1ecfd18ca70655f49571403ce413363a9e879ac1962"
+  ],
+  "neutralKeys": [
+    "Vaulted"
+  ],
+  "neutralEvents": [
+    "vaulted_event"
+  ],
+  "aliases": {
+    "transfer_event": "transfer"
+  },
+  "decimals": 7
+}
