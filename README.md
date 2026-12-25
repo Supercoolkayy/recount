@@ -8,6 +8,31 @@ A token holder received 100 units and sent 25, then 10. Stellar records **65**. 
 
 Recount helps wallet engineers and token teams answer that question before a release. It compares the report at one closed Stellar ledger with the token’s earlier balance, events and changes in contract storage.
 
+**New to Recount?** [Try Missed payment](https://supercoolkayy.github.io/recount/#missed-payment). The stale wallet says 75 and 25. Stellar says 65 and 35. Both add up to 100. Neither account is negative. Recount flags both accounts and withholds a suggested replacement because an omitted opening credit cannot explain this difference.
+
+## Reproduce the wallet-backend result
+
+[Open Upstream replay](https://supercoolkayy.github.io/recount/#upstream) and choose **Rebuild index** to see what the opening balance changes. We ran [Stellar’s own SEP-41 processor](https://github.com/stellar/wallet-backend/blob/eea2871d4207b3496fd1d729df3b7bea7a3c9ff5/internal/services/sep41/processor.go) twice on the same 197 historical HITZ ledgers. In one database, the sender started at zero. In the other, the sender started with the amount recorded before the first transfer. The processor wrote its results to PostgreSQL. Recount read the committed balances without supplying the expected closing amounts.
+
+| Case | Processor result for sender | Closing storage | Decision |
+| --- | ---: | ---: | --- |
+| Testnet legacy credit | −35 | 65 | REVIEW |
+| Testnet standard credit | 65 | 65 | MATCH |
+| HITZ from zero, raw units | −88,425,026,799,475 | 895,464,242,420,347 | REVIEW |
+| HITZ from opening storage, raw units | 895,464,242,420,347 | 895,464,242,420,347 | MATCH |
+
+The two HITZ runs differ by exactly **983,889,269,219,822 raw units**, the opening balance. The browser shows the zero-start result and computes the rebuild locally. [Repeat all four database runs](integrations/wallet-backend/replay/README.md#optional-postgresql-persistence-test) or inspect the [automated checks](https://github.com/Supercoolkayy/recount/actions/workflows/replay.yml). Neither match authorizes a release because the snapshots are controlled experiments.
+
+Run `node integrations/wallet-backend/replay/check.cjs` to check the saved processor output offline. [Rebuild it in Go](integrations/wallet-backend/replay/README.md) or [inspect the inputs and results](integrations/wallet-backend/replay/results.json). The replay supplies the tracked contract set directly. It does not test classification, a full backfill or a live wallet API. The **Gravity HITZ** case retains the [previously reported values](https://github.com/stellar/wallet-backend/issues/824) for comparison.
+
+## Check an operator’s report
+
+1. Select an original case and open **Records → Request wallet report**. Recount prepares a file with the ledger, hash, token, code version and touched accounts. It leaves the balances blank.
+2. A wallet operator can fill the request from independently collected balances or use the [read-only PostgreSQL adapter](integrations/wallet-backend/README.md) against a frozen Stellar wallet-backend snapshot.
+3. Use **Import file** on the same case to compare the returned report. **Export** shows both the arithmetic decision and the release check.
+
+**A match alone cannot clear a release.** An operator must declare the source, snapshot, capture time, ledger and hash. Recount validates the fields and scope. It cannot authenticate the operator or detect a deliberately mislabeled snapshot. Confirm the origin through your own trusted process. Every example and local rebuild stays blocked.
+
 ## Follow the missed credit
 
 **Open app → Missed credit → See activity → Rebuild index**
@@ -37,13 +62,14 @@ For a repeatable offline demo, run this one command from the repository root wit
 node demo.cjs
 ```
 
-It replays two real Testnet upgrades against simulated index reports and checks four local variations. The demo succeeds when all six outcomes reproduce, including the blocked cases. For a release pipeline, use `node engine/audit.cjs --ci my-case.json` instead. Only `MATCH` passes that check.
+It checks seven scenarios on two real Testnet upgrades, including local variations. For a release pipeline, use `node engine/audit.cjs --ci my-case.json`. With a separate operator report, use `node integrations/wallet-backend/check.cjs my-case.json report.json`. Only a complete match with a valid operator declaration passes.
 
 | CLI case | Decision | Why |
 |---|---|---|
 | Legacy mint | REVIEW | In **Missed credit**, the sender’s −35 fits a missing opening credit of 100. Storage shows 65. |
 | Rebuilt index | MATCH | A local replay carries the opening credit into the new version. |
 | Standard mint | MATCH | In **Standard credit**, the index counts the first credit. |
+| Missed payment | REVIEW | The last transfer of 10 is missing from the wallet totals. Both holders are wrong even though their sum is right. |
 | One unit short | REVIEW | A report of 64 cannot be explained by starting at zero. No replacement is proposed. |
 | Missing transfer event | DIVERGENCE | The payment changes storage without a matching event in the altered copy. |
 | Missing ledger | INCOMPLETE | The standard report stays the same, but the interval is no longer complete. |
@@ -56,11 +82,12 @@ Use Node.js 22+ and Python 3.11+. No npm or pip install is needed for these chec
 git clone https://github.com/Supercoolkayy/recount.git
 cd recount
 node engine/audit.cjs evidence/legacy.json
-node engine/audit.cjs --ci evidence/standard.json
+node engine/audit.cjs evidence/standard.json
+node integrations/wallet-backend/replay/check.cjs
 python tools/verify.py --bundles
 ```
 
-The first command inside the project returns `REVIEW` with a single suggested value, conditional on the original report. The second returns `MATCH`. The Python verifier recomputes the two projections from compressed ledger metadata independently of the JavaScript engine. Run `python tools/verify.py --refetch --bundles` while the original ledgers are still available. [Verification details](tools/VERIFY.md)
+The first command inside the project returns `REVIEW` with a single suggested value, conditional on the original report. The second returns `MATCH`. Adding `--ci` to either command returns 1 because both examples use simulated reports. The Python verifier recomputes the two projections from compressed ledger metadata independently of the JavaScript engine. Run `python tools/verify.py --refetch --bundles` while the original ledgers are still available. [Verification details](tools/VERIFY.md)
 
 | Testnet run | First credit | Upgrade receipt | Final transfer | Index | Storage |
 |---|---|---|---|---:|---:|
@@ -100,7 +127,7 @@ node tools/build.cjs --check
 node tools/build_review.cjs --check
 node engine/recount.test.cjs
 node web/scenarios.test.cjs
-python -m unittest discover -s tools -p test_verify.py
+python -m unittest discover -s tools -p "test_*.py"
 cargo test --locked --manifest-path contract/Cargo.toml --test upgrade
 ```
 
@@ -127,5 +154,5 @@ The current adapter supports persistent `[Balance, address]` integer records and
 
 Built for Stellar Hacks Full Orbit. Source code is available under the [MIT license](LICENSE). The bundled [Inter font](web/Inter.woff2) by The Inter Project Authors is distributed under the [SIL Open Font License 1.1](web/LICENSE-Inter.txt).
 
-The [homepage illustration](web/receipts.webp) was created with OpenAI image generation to depict the simulated comparison. For transaction evidence, see the [Testnet manifest](evidence/testnet/run.json) and [archived records](evidence/testnet/).
+The [homepage illustration](web/receipts.webp) depicts the example comparison. For transaction evidence, see the [Testnet manifest](evidence/testnet/run.json) and [archived records](evidence/testnet/).
 

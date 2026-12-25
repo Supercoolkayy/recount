@@ -1,0 +1,97 @@
+{
+  "upstream": "stellar/wallet-backend",
+  "commit": "eea2871d4207b3496fd1d729df3b7bea7a3c9ff5",
+  "method": "sep41.processor.ProcessLedger / stagedBalanceDelta from zero",
+  "cases": {
+    "legacy": {
+      "token": "CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ",
+      "network": "stellar:testnet",
+      "end": 6429247,
+      "lastHash": "7c962fe5c375cae651cb964253b1c3c0352945409b94940870890d640e93688c",
+      "version": "39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf",
+      "decimals": 0,
+      "units": "raw",
+      "source": "stellar/wallet-backend SEP-41 isolated replay at eea2871d4207",
+      "provenance": {
+        "kind": "isolated-replay",
+        "attested": false,
+        "start": 6429244,
+        "ledger": 6429247,
+        "ledgerHash": "7c962fe5c375cae651cb964253b1c3c0352945409b94940870890d640e93688c",
+        "firstHash": "25145ac865329cf80590966f50f6d3503a9f8808353ab8c72d5510ce0ba3086d",
+        "transactions": [
+          "81f4da92fbe3e7c6e734140d496d2d6f2a82db104e4203b30f43a92c4fa75d4f",
+          "c66f8555322413602d78e4840d155e4cbfdb3a636a26836f4d94922c92c08c14",
+          "e1682122d578494db15fcca4752299a4d631767888f2a0ddef36d25bd278bc47",
+          "83f9eb3aabb54df7379b99841c35854211843406bad37fe300474832a34fb2be"
+        ],
+        "opening": "zero",
+        "classification": "explicitly tracked for this test"
+      },
+      "balances": {
+        "GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D": "-35",
+        "GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL": "35"
+      }
+    },
+    "standard": {
+      "token": "CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ",
+      "network": "stellar:testnet",
+      "end": 6429252,
+      "lastHash": "855e891665c2fb4aeb740f9d269aac5b60c27f003ceb985979caafe77b0737f7",
+      "version": "39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf",
+      "decimals": 0,
+      "units": "raw",
+      "source": "stellar/wallet-backend SEP-41 isolated replay at eea2871d4207",
+      "provenance": {
+        "kind": "isolated-replay",
+        "attested": false,
+        "start": 6429249,
+        "ledger": 6429252,
+        "ledgerHash": "855e891665c2fb4aeb740f9d269aac5b60c27f003ceb985979caafe77b0737f7",
+        "firstHash": "3e4c92f1043ec41d340bb88cc800892442fc4b441e3cb17db6c9b1f88fd2b464",
+        "transactions": [
+          "290e6b9587798024af4128a44ccb189937b9f4c33dc4c63cc46ef243da7f1131",
+          "a5609cab21321dd6a2b2e021eda24a31eab8e98de5d07f3c868bd034ee81df8d",
+          "c91a551e63c57ed209e4b131317337de32311c1b6fd1adb6be6a36aeddff72c6",
+          "9d2e5aecefa93d0e8d760b08192c9612c023080adc46de35238410c688184c0c"
+        ],
+        "opening": "zero",
+        "classification": "explicitly tracked for this test"
+      },
+      "balances": {
+        "GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D": "65",
+        "GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL": "35"
+      }
+    },
+    "hitz": {
+      "token": "CBAPZAZNNB4X3VPXV2LYA5RMV7XHXIVREES2GG7R5GUXDZ4R4CKOY4EU",
+      "network": "stellar:pubnet",
+      "end": 65293433,
+      "lastHash": "303fa924121a909b1d863e814d2d24951b2de569e45253a1fa8d79d1048fe236",
+      "version": "af53185dfc0e73a4502425d30cea74487ee4bf4d23fcabd32c5f1013626c5d2d",
+      "decimals": 7,
+      "units": "raw",
+      "source": "stellar/wallet-backend SEP-41 isolated replay at eea2871d4207",
+      "provenance": {
+        "kind": "isolated-replay",
+        "attested": false,
+        "start": 65293237,
+        "ledger": 65293433,
+        "ledgerHash": "303fa924121a909b1d863e814d2d24951b2de569e45253a1fa8d79d1048fe236",
+        "firstHash": "d18e8d49771d9548782a1a030e330a13cf85e2a2bea3c1f769b30efeb102a322",
+        "transactions": [
+          "b7912b4befbce045f956e1f8ed2ab77b608ad0426e6d74e634a161a952ad3f57",
+          "3b4e9501d828f309578d0948b30f2596b7f5aa04f9e8d57ef4dbd0468e1899ff",
+          "ce519fd0872dff7bcce540c74ffacc04a5a8cabd4c7eb45c31f7b14d32284e8c",
+          "24c4c4f6374a452afac22eaa7f3794c1193590ca3ba7c729b068c2014ab00f6c"
+        ],
+        "opening": "zero",
+        "classification": "explicitly tracked for this test"
+      },
+      "balances": {
+        "CDEISYZM526FZJ4PDWNVKD7UHXFO4ATT46K47YTUQAOLWZQV64ANNBWU": "88425026799475",
+        "GCAETBNBFKVGLYFXKCLMKT6ZVHFXHRSDFSEW7ODIUJYC6R7H2QJ6OKGU": "-88425026799475"
+      }
+    }
+  }
+}

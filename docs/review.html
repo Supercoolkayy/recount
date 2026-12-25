@@ -851,6 +851,11 @@ const Recount = (() => {
       "Wrong report contract",
     );
     need(
+      doc.version === undefined ||
+        (isHash(doc.version) && doc.version === profile.version),
+      "Report version differs from the contract at the closing ledger",
+    );
+    need(
       doc.end === profile.end &&
         doc.end === data.window.at(-1).sequence &&
         doc.lastHash === profile.lastHash &&
@@ -873,6 +878,132 @@ const Recount = (() => {
       unit(amount);
     }
     return doc.balances;
+  }
+
+  // Arithmetic and release approval are separate decisions. The caller must
+  // establish the operator's identity and secure delivery outside this engine.
+  // A declaration in a JSON document is never a signature.
+  const simulationName = (value) =>
+    typeof value === "string" &&
+    /\b(?:simulat(?:ed|ion|or)|demo|mock|fixture|synthetic|isolated[ _-]+replay)\b|recount standard-name index|make_cases\.py/i.test(
+      value,
+    );
+  function simulated(item) {
+    return (
+      object(item) &&
+      ([
+        item.simulation,
+        item.localSimulation,
+        item.simulated,
+        item.synthetic,
+      ].some((v) => v !== undefined && v !== false) ||
+        item.simulationNote !== undefined ||
+        item.classification === "explicitly tracked for this test" ||
+        (item.scenario !== undefined && item.scenario !== "original") ||
+        [item.source, item.kind, item.system, item.snapshot].some(
+          simulationName,
+        ))
+    );
+  }
+  function label(value) {
+    return (
+      typeof value === "string" &&
+      value === value.trim() &&
+      value.length <= 160 &&
+      !/[\x00-\x1f\x7f<>]/.test(value) &&
+      /[\p{Letter}\p{Number}]/u.test(value) &&
+      !/^(?:unknown|pending|none|template|n\/a|tbd|todo)$/i.test(value)
+    );
+  }
+  function checkProvenance(report, data, profile) {
+    try {
+      need(
+        report !== null && report !== undefined,
+        "Supply an operator report for this ledger.",
+      );
+      readStatement(report, data, profile);
+      need(
+        !profile.observationOnly &&
+          ["stellar:testnet", "stellar:pubnet"].includes(report.network),
+        "A supported Stellar comparison is required.",
+      );
+      need(
+        ![report, profile, data, report.provenance].some(simulated),
+        "Simulations cannot clear the release check.",
+      );
+      need(
+        report.source.trim() !==
+          "https://github.com/stellar/wallet-backend/issues/824",
+        "The historical reproduction is not an operator export.",
+      );
+      const a = report.provenance;
+      need(
+        object(a) && a.kind === "operator-export",
+        "An operator export with provenance is required.",
+      );
+      need(
+        isHash(report.version) && report.version === profile.version,
+        "The operator export must identify the closing contract code.",
+      );
+      need(
+        label(a.system) && label(a.snapshot),
+        "Name the source system and the exact read snapshot.",
+      );
+      need(
+        a.ledger === report.end && a.ledgerHash === report.lastHash,
+        "The operator snapshot points to a different ledger.",
+      );
+      const captured = capturedAt(a.capturedAt);
+      const closed = Number(data.window.at(-1).timestamp);
+      need(
+        Number.isSafeInteger(closed) && closed > 0 && captured >= closed,
+        "The operator export predates ledger close.",
+      );
+      need(
+        captured <= Date.now() / 1000,
+        "The operator export is dated in the future.",
+      );
+      need(
+        a.attested === true,
+        "The operator must explicitly attest to the exported totals.",
+      );
+      return {
+        valid: true,
+        reason:
+          "Operator-declared snapshot. Operator identity is not authenticated.",
+      };
+    } catch (error) {
+      return { valid: false, reason: error.message };
+    }
+  }
+  function releaseGate(bundle, result) {
+    if (result.state === "INCOMPLETE")
+      return { pass: false, code: 2, reason: result.reason };
+    if (result.state !== "MATCH")
+      return {
+        pass: false,
+        code: 1,
+        reason: "A complete arithmetic match is required.",
+      };
+    if (
+      [
+        bundle,
+        bundle.opening,
+        bundle.opening?.data,
+        bundle.opening?.profile,
+      ].some(simulated)
+    )
+      return {
+        pass: false,
+        code: 1,
+        reason: "Simulations cannot clear the release check.",
+      };
+    const check = checkProvenance(bundle.report, bundle.data, bundle.profile);
+    return {
+      pass: check.valid,
+      code: check.valid ? 0 : 1,
+      reason: check.reason,
+    };
   }
   // Optionally carry storage continuity across two adjacent code versions.
   // This separately checks the earlier interval under its own event rules.
@@ -951,12 +1082,26 @@ const Recount = (() => {
         const { source, lastHash, decimals, units } = report;
         result.report = { source, lastHash, decimals, units };
       }
+      result.gate = releaseGate(bundle, result);
       return result;
     } catch (error) {
-      return { state: "INCOMPLETE", reason: error.message, proposal: [] };
+      return {
+        state: "INCOMPLETE",
+        reason: error.message,
+        proposal: [],
+        gate: { pass: false, code: 2, reason: error.message },
+      };
     }
   }
-  return { examine, display, readStatement, parseJSON, review };
+  return {
+    examine,
+    display,
+    readStatement,
+    parseJSON,
+    review,
+    checkProvenance,
+    simulated,
+  };
 })();
 if (typeof module !== "undefined") module.exports = Recount;
 else if (typeof window !== "undefined") window.Recount = Recount;

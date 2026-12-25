@@ -20,21 +20,74 @@ jobs:
         with:
           node-version: 22
       - name: Compare the shipped page and its inputs
-        run: node tools/build.cjs --check
+        run: |
+          node tools/build.cjs --check
+          node tools/build_review.cjs --check
       - name: Engine and interface scenarios
         run: |
           node engine/recount.test.cjs
           node web/scenarios.test.cjs
-      - name: Reproduce the two decisions
+      - name: Check arithmetic and prevent simulated reports clearing a release
         run: |
-          node engine/audit.cjs --ci evidence/standard.json
-          exit_code=0
-          node engine/audit.cjs --ci evidence/legacy.json || exit_code=$?
-          test "$exit_code" -eq 1
+          node demo.cjs
+          node integrations/wallet-backend/replay/check.cjs
+          for case in standard legacy; do
+            exit_code=0
+            node engine/audit.cjs --ci "evidence/$case.json" || exit_code=$?
+            test "$exit_code" -eq 1
+          done
       - name: Check the Wasm pair and archive independently
         run: |
           python3 tools/verify.py --bundles
-          python3 -m unittest discover -s tools -p test_verify.py
+          python3 -m unittest discover -s tools -p 'test_*.py'
+  wallet-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-test-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: stellar/wallet-backend
+          ref: eea2871d4207b3496fd1d729df3b7bea7a3c9ff5
+          path: .scratch/upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r integrations/wallet-backend/requirements.txt -r tools/requirements.txt
+      - name: Check a fresh wallet-backend schema and the HITZ replay
+        env:
+          PGHOST: "127.0.0.1"
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+          PGUSER: postgres
+          PGPASSWORD: local-test-only
+          PGDATABASE: postgres
+        run: python integrations/wallet-backend/test_postgres.py .scratch/upstream
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: .scratch/upstream/go.mod
+          cache-dependency-path: .scratch/upstream/go.sum
+      - name: Rebuild the three upstream reports and verify four database runs
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          python integrations/wallet-backend/replay/replay.py --upstream .scratch/upstream
+          python integrations/wallet-backend/replay/fresh_pg.py --upstream .scratch/upstream --pg-bin "$(pg_config --bindir)"
   contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 20
