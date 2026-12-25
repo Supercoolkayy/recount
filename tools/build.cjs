@@ -39,6 +39,10 @@ for (const [key, item] of Object.entries(cases)) {
 }
 const data = { cases, run: json("evidence/testnet/run.json") };
 const parts = {
+  FONT: fs.readFileSync(path.join(base, "web/Inter.woff2")).toString("base64"),
+  HERO: fs
+    .readFileSync(path.join(base, "web/receipts.webp"))
+    .toString("base64"),
   CSS: text("web/style.css"),
   ENGINE: text("engine/recount.cjs"),
   LOGIC: text("web/scenarios.js"),
@@ -46,7 +50,7 @@ const parts = {
   DATA: JSON.stringify(data).replaceAll("<", "\\u003c"),
 };
 const html = text("web/shell.html").replace(
-  /\/\*(CSS|ENGINE|LOGIC|UI|DATA)\*\//g,
+  /\/\*(FONT|HERO|CSS|ENGINE|LOGIC|UI|DATA)\*\//g,
   (_, name) => parts[name],
 );
 const output = path.join(base, "docs", "index.html");

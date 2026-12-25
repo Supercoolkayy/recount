@@ -14,13 +14,13 @@ const input = {
   admin: R.parseJSON(text("evidence/testnet/run.json")).admin,
 };
 const files = {
-  CSS: text("web/style.css"),
+  FONT: fs.readFileSync(path.join(root, "web/Inter.woff2")).toString("base64"),
   ENGINE: text("engine/recount.cjs"),
   REVIEW: text("web/review.js"),
   DATA: JSON.stringify(input).replace(/</g, "\\u003c"),
 };
 const html = text("web/review.html").replace(
-  /\/\*(CSS|ENGINE|DATA|REVIEW)\*\//g,
+  /\/\*(FONT|ENGINE|DATA|REVIEW)\*\//g,
   (_, name) => files[name],
 );
 const out = path.join(root, "docs/review.html");
