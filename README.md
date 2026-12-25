@@ -2,9 +2,30 @@
 
 **Would this token upgrade make a wallet show the wrong balance?**
 
-[Open the demo](https://supercoolkayy.github.io/recount/) · [Watch the 55-second walkthrough](https://supercoolkayy.github.io/recount/walkthrough.mp4) · [Try three decisions](https://supercoolkayy.github.io/recount/review.html) · [Inspect Testnet receipts](evidence/testnet/run.json) · [Run your own case](tools/from_rpc.md)
+[Open Recount](https://supercoolkayy.github.io/recount/) · [Watch the captioned walkthrough](https://supercoolkayy.github.io/recount/walkthrough.mp4) · [Try three decisions](https://supercoolkayy.github.io/recount/review.html) · [Inspect Testnet receipts](evidence/testnet/run.json) · [Run your own case](tools/from_rpc.md)
 
-Recount compares a wallet index report with a Soroban token’s events and stored balances at one closed ledger. It tells a release engineer when the report fits a missed opening balance, when the new events themselves disagree with storage and when the evidence is too thin to recommend a correction.
+A token holder received 100 units and sent 25, then 10. Stellar records **65**. A simulated wallet report shows **−35**. How could the wallet count both payments correctly and still be 100 units short?
+
+Recount helps wallet engineers and token teams answer that question before a release. It compares the report at one closed Stellar ledger with the token’s earlier balance, events and changes in contract storage.
+
+## Follow the missed credit
+
+**Open app → Missed credit → See activity → Rebuild index**
+
+1. Visit [Recount](https://supercoolkayy.github.io/recount/) and choose **Open app**. The **Missed credit** example opens with the sender selected. Compare the Stellar ledger with the wallet report. The recipient already agrees at 35.
+2. Choose **See activity**. The old contract called the first credit `mint_event`. Our simulated index recognized `mint`, so it missed the credit. It counted the two payments after the upgrade.
+3. Return to the comparison and choose **Rebuild index**. Recount reads the old event under the earlier contract version and replays both payments. The local report now matches storage for both holders. No funds move.
+4. Open **Records** to inspect the original transactions. Choose **Export → Review JSON** for the findings or **Export → Original case** for the rerunnable inputs. After a simulation, **Save changes** downloads the altered case separately.
+
+Choose **Watch video** on the home page for a silent screen walkthrough with captions. For offline playback, keep `docs/walkthrough.mp4` beside `docs/index.html`. The comparison works without the video.
+
+**What is real?** Both contracts, upgrades, token events, state changes and 12 public receipts are Stellar Testnet records. The wallet counter is our simulation in [make_cases.py](tools/make_cases.py). The contracts use valueless units and a deliberately small interface. We never edited a production index or queried a customer’s wallet.
+
+## Challenge the result
+
+- In **Missed credit**, choose **Change inputs → Edit reported balance → One unit short → Run comparison**. The report shows 64. A missed opening credit cannot explain that difference, so Recount withholds a proposed value.
+- Choose **Change inputs → Remove a payment event**. Storage still changes on both sides of the payment. Recount flags an event mismatch.
+- Use the case selector to open **Standard credit**. This contract called the first credit `mint`, so the report already matches. Choose **Change inputs → Remove a ledger**. The totals stay the same, but the missing record blocks a pass.
 
 ## How to run
 
@@ -18,25 +39,14 @@ node demo.cjs
 
 It replays two real Testnet upgrades against simulated index reports and checks four local variations. The demo succeeds when all six outcomes reproduce, including the blocked cases. For a release pipeline, use `node engine/audit.cjs --ci my-case.json` instead. Only `MATCH` passes that check.
 
-| Case | Decision | Why |
+| CLI case | Decision | Why |
 |---|---|---|
-| Legacy mint | REVIEW | The sender’s −35 fits a missing opening credit of 100. Storage shows 65. |
+| Legacy mint | REVIEW | In **Missed credit**, the sender’s −35 fits a missing opening credit of 100. Storage shows 65. |
 | Rebuilt index | MATCH | A local replay carries the opening credit into the new version. |
-| Standard mint | MATCH | The standard-name index counts the first credit. |
+| Standard mint | MATCH | In **Standard credit**, the index counts the first credit. |
 | One unit short | REVIEW | A report of 64 cannot be explained by starting at zero. No replacement is proposed. |
 | Missing transfer event | DIVERGENCE | The payment changes storage without a matching event in the altered copy. |
 | Missing ledger | INCOMPLETE | The standard report stays the same, but the interval is no longer complete. |
-
-## Try the discrepancy in 90 seconds
-
-1. Start with **Legacy mint**. Our Testnet contract held 100 units, upgraded in place and sent 25 and 10. Storage shows **65**. An index that recognizes only standard event names shows **−35**. The receiving account already agrees at 35.
-2. Choose **Rebuild index**. Recount maps the old `mint_event` under the earlier code version, carries 100 through the upgrade and replays both transfers. The two holders match. The reconstruction runs locally.
-3. Try **Drop event** and **Remove ledger**. The first creates a new event discrepancy. The second makes the evidence incomplete. Both block all suggestions.
-4. Choose **Edit balance → One unit short → Run comparison**. The gap cannot be explained by starting from zero. Recount declines to propose a replacement.
-5. Open **Standard mint**. The same amounts using the familiar mint name match from the beginning. Now choose **Remove ledger**. Even this matching control loses its pass.
-6. In **Export review**, use **Review JSON** for the findings, **Original case** for the original inputs, or **Save simulation** for the altered inputs. Use the latter two as input to the CLI. Neither the reviewer nor the CLI writes to a wallet or production index.
-
-**What is real?** Both contracts, upgrades, token events, state changes and 12 public receipts are real Stellar Testnet records. The index counter is our controlled simulation in [make_cases.py](tools/make_cases.py). The contracts use valueless units and a deliberately small interface. We never edited a production index or queried a live customer's wallet.
 
 ## Verify from a clean checkout
 
@@ -66,7 +76,7 @@ standard  CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ
 
 ## Bring a different upgrade
 
-Use the [collector instructions](tools/from_rpc.md) to pin your network, contract, decimals and ledger range. Ask the index operator for totals at that exact ledger in raw integer strings. Load the case from **Import case** or use `node engine/audit.cjs --ci my-case.json`. An index report alone can be applied to the selected case. The engine rejects conflicting token, precision, network or ledger metadata. Missing coverage cannot produce a clean pass.
+Use the [collector instructions](tools/from_rpc.md) to pin your network, contract, decimals and ledger range. Ask the index operator for totals at that exact ledger in raw integer strings. Choose **Open app → Import file** and drop a JSON file or select **Paste JSON instead → Check input**. You can also run `node engine/audit.cjs --ci my-case.json`. An index report alone can be applied to the selected case. The engine rejects conflicting token, precision, network or ledger metadata. Missing coverage cannot produce a clean pass.
 
 | Decision | Exit with --ci | What to do |
 |---|---:|---|
@@ -113,5 +123,9 @@ node engine/audit.cjs .scratch/cases/legacy.json
 
 The current adapter supports persistent `[Balance, address]` integer records and reviewed event shapes with version evidence. Some tokens use other layouts or derive their balances. A match covers only the touched holders and the selected interval. Net movements can hide offsetting omissions. The RPC provider, adapter and supplied report remain trust assumptions. Verify original records before making operational changes. Recount has no write access to a wallet or index. [Adapter details](engine/README.md)
 
-Built for Stellar Hacks Full Orbit. Source code is available under the [MIT license](LICENSE). Public ledger data and linked third-party work retain their respective provenance.
+## Credits and licenses
+
+Built for Stellar Hacks Full Orbit. Source code is available under the [MIT license](LICENSE). The bundled [Inter font](web/Inter.woff2) by The Inter Project Authors is distributed under the [SIL Open Font License 1.1](web/LICENSE-Inter.txt).
+
+The [homepage illustration](web/receipts.webp) was created with OpenAI image generation to depict the simulated comparison. For transaction evidence, see the [Testnet manifest](evidence/testnet/run.json) and [archived records](evidence/testnet/).
 
