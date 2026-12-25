@@ -8,17 +8,20 @@ A token holder received 100 units and sent 25, then 10. Stellar records **65**. 
 
 Recount helps wallet engineers and token teams answer that question before a release. It compares the report at one closed Stellar ledger with the token’s earlier balance, events and changes in contract storage.
 
-**New to Recount?** Open the case selector and try **Missed payment**. The stale wallet says 75 and 25. Stellar says 65 and 35. Both add up to 100. Neither account is negative. Recount flags both accounts and withholds a suggested replacement because an omitted opening credit cannot explain this difference.
+**New to Recount?** [Try Missed payment](https://supercoolkayy.github.io/recount/#missed-payment). The stale wallet says 75 and 25. Stellar says 65 and 35. Both add up to 100. Neither account is negative. Recount flags both accounts and withholds a suggested replacement because an omitted opening credit cannot explain this difference.
 
 ## Reproduce the wallet-backend result
 
-The **Upstream replay** case uses results from [Stellar’s own SEP-41 processor](https://github.com/stellar/wallet-backend/blob/eea2871d4207b3496fd1d729df3b7bea7a3c9ff5/internal/services/sep41/processor.go). We replayed the archived events in isolation, starting the event counter at zero. The processor receives event bytes and ledger context without expected balances. Recount then compares its output with the recorded storage changes.
+[Open Upstream replay](https://supercoolkayy.github.io/recount/#upstream) and choose **Rebuild index** to see what the opening balance changes. We ran [Stellar’s own SEP-41 processor](https://github.com/stellar/wallet-backend/blob/eea2871d4207b3496fd1d729df3b7bea7a3c9ff5/internal/services/sep41/processor.go) twice on the same 197 historical HITZ ledgers. In one database, the sender started at zero. In the other, the sender started with the amount recorded before the first transfer. The processor wrote its results to PostgreSQL. Recount read the committed balances without supplying the expected closing amounts.
 
 | Case | Processor result for sender | Closing storage | Decision |
 | --- | ---: | ---: | --- |
 | Testnet legacy credit | −35 | 65 | REVIEW |
 | Testnet standard credit | 65 | 65 | MATCH |
-| Historical HITZ, raw units | −88,425,026,799,475 | 895,464,242,420,347 | REVIEW |
+| HITZ from zero, raw units | −88,425,026,799,475 | 895,464,242,420,347 | REVIEW |
+| HITZ from opening storage, raw units | 895,464,242,420,347 | 895,464,242,420,347 | MATCH |
+
+The two HITZ runs differ by exactly **983,889,269,219,822 raw units**, the opening balance. The browser shows the zero-start result and computes the rebuild locally. [Repeat all four database runs](integrations/wallet-backend/replay/README.md#optional-postgresql-persistence-test) or inspect the [automated checks](https://github.com/Supercoolkayy/recount/actions/workflows/replay.yml). Neither match authorizes a release because the snapshots are controlled experiments.
 
 Run `node integrations/wallet-backend/replay/check.cjs` to check the saved processor output offline. [Rebuild it in Go](integrations/wallet-backend/replay/README.md) or [inspect the inputs and results](integrations/wallet-backend/replay/results.json). The replay supplies the tracked contract set directly. It does not test classification, a full backfill or a live wallet API. The **Gravity HITZ** case retains the [previously reported values](https://github.com/stellar/wallet-backend/issues/824) for comparison.
 
