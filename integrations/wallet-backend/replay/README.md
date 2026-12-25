@@ -40,6 +40,20 @@ The command compares all three newly calculated reports against results.json. To
 
 This reads the original event bytes from [Stellar Testnet](https://soroban-testnet.stellar.org/) and [the Mainnet archive RPC](https://archive-rpc.lightsail.network/). It compares each event with the pinned input and fails if a provider no longer serves a transaction. Stellar Testnet history can expire or reset. The checked-in replay does not need these RPCs.
 
+## Optional PostgreSQL persistence test
+
+The ordinary replay stops at staged deltas. For an independent database round trip, run the following as an unprivileged user with Git, Go, Node, Python and the PostgreSQL **server** binaries installed. On Ubuntu the binaries come from the postgresql package. Use a virtual environment for pip.
+
+    python -m pip install -r tools/requirements.txt -r integrations/wallet-backend/requirements.txt
+    python integrations/wallet-backend/replay/fresh_pg.py --pg-bin "$(pg_config --bindir)"
+
+On Windows, pass the full path to the folder containing initdb.exe and pg_ctl.exe as --pg-bin. Add --upstream PATH if a clean checkout of the pinned commit is already available. Do not supply database credentials. The script ignores inherited PostgreSQL settings and accepts no database URL. It launches its own temporary cluster bound to 127.0.0.1 on an ephemeral port. It uses a random role, SCRAM authentication and four new databases. Databases and intermediate exports are discarded when the test exits.
+
+1. The script reads seven upstream migration sections directly from the pinned Git commit. It creates the ingestion, token, protocol, balance and allowance schema in each empty database. Classification, metadata and ingestion cursors are controlled fixtures. The contract UUID follows the same UUIDv5 derivation as upstream.
+2. A second Go test overlay feeds the same recorded events through ProcessLedger. It calls [PersistCurrentState](https://github.com/stellar/wallet-backend/blob/eea2871d4207b3496fd1d729df3b7bea7a3c9ff5/internal/services/sep41/processor.go) with pgx and the real upstream balance and allowance models. This exercises BatchApplyDeltas and the expiration sweep. No projected closing amounts are inserted during setup.
+3. Three databases start with empty balance tables. A fourth starts with only the HITZ sender’s first recorded pre-transfer balance, 983889269219822 raw units, last modified at ledger 65,292,601. That amount enters through the upstream balance model. Both HITZ runs process exactly the same events.
+4. After the writes commit, the read-only export.py command reads each snapshot. The check.cjs command compares those rows with contract storage. Expect REVIEW for legacy and unseeded HITZ, and MATCH for standard and preseeded HITZ. All four results withhold release because no operator has attested to the data.
+
 ## Limits
 
-We explicitly mark each address as tracked in the test harness. The Testnet contracts demonstrate a specific event behavior and do not implement a complete SEP-41 interface. No upstream validator, live wallet, account database, persistence layer or GraphQL service is exercised. Staged totals represent the effect of these recorded events starting from zero. They cannot establish a real operator’s opening balances, deployment history or customer-facing display. A separate operator export is required to validate an actual index.
+We explicitly mark each address as tracked in the test harness. The Testnet contracts demonstrate a specific event behavior and do not implement a complete SEP-41 interface. Neither experiment runs an upstream validator, wallet client, full ingestion pipeline or GraphQL service. These tests cannot establish a real operator’s opening balances, deployment history or customer-facing display. A separate operator export is required to validate an actual index.
