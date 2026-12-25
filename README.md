@@ -2,11 +2,30 @@
 
 **Would this token upgrade make a wallet show the wrong balance?**
 
-[Open the interactive review](https://supercoolkayy.github.io/recount/) · [Download the standalone page](https://github.com/Supercoolkayy/recount/raw/refs/heads/main/docs/index.html) · [Inspect the Testnet receipts](evidence/testnet/run.json) · [Run your own case](tools/from_rpc.md)
+[Open the demo](https://supercoolkayy.github.io/recount/) · [Watch the 55-second walkthrough](https://supercoolkayy.github.io/recount/walkthrough.mp4) · [Try three decisions](https://supercoolkayy.github.io/recount/review.html) · [Inspect Testnet receipts](evidence/testnet/run.json) · [Run your own case](tools/from_rpc.md)
 
 Recount compares a wallet index report with a Soroban token’s events and stored balances at one closed ledger. It tells a release engineer when the report fits a missed opening balance, when the new events themselves disagree with storage and when the evidence is too thin to recommend a correction.
 
-The browser runs entirely on your device. No account, wallet, API key, backend or package installation is required. Open `docs/index.html` directly after cloning.
+## How to run
+
+For a wallet or indexer release, start with the [browser demo](https://supercoolkayy.github.io/recount/) or open `docs/index.html` directly after cloning. The comparison runs locally. No wallet, account, server, environment variables or packages are required.
+
+For a repeatable offline demo, run this one command from the repository root with Node.js 22 or later.
+
+```sh
+node demo.cjs
+```
+
+It replays two real Testnet upgrades against simulated index reports and checks four local variations. The demo succeeds when all six outcomes reproduce, including the blocked cases. For a release pipeline, use `node engine/audit.cjs --ci my-case.json` instead. Only `MATCH` passes that check.
+
+| Case | Decision | Why |
+|---|---|---|
+| Legacy mint | REVIEW | The sender’s −35 fits a missing opening credit of 100. Storage shows 65. |
+| Rebuilt index | MATCH | A local replay carries the opening credit into the new version. |
+| Standard mint | MATCH | The standard-name index counts the first credit. |
+| One unit short | REVIEW | A report of 64 cannot be explained by starting at zero. No replacement is proposed. |
+| Missing transfer event | DIVERGENCE | The payment changes storage without a matching event in the altered copy. |
+| Missing ledger | INCOMPLETE | The standard report stays the same, but the interval is no longer complete. |
 
 ## Try the discrepancy in 90 seconds
 
@@ -14,7 +33,8 @@ The browser runs entirely on your device. No account, wallet, API key, backend o
 2. Choose **Rebuild index**. Recount maps the old `mint_event` under the earlier code version, carries 100 through the upgrade and replays both transfers. The two holders match. The reconstruction runs locally.
 3. Try **Drop event** and **Remove ledger**. The first creates a new event discrepancy. The second makes the evidence incomplete. Both block all suggestions.
 4. Choose **Edit balance → One unit short → Run comparison**. The gap cannot be explained by starting from zero. Recount declines to propose a replacement.
-5. Open **Standard mint**. The same transactions using the familiar mint name match from the beginning. Export either decision, or download a simulation and run its exit check in a terminal.
+5. Open **Standard mint**. The same amounts using the familiar mint name match from the beginning. Now choose **Remove ledger**. Even this matching control loses its pass.
+6. In **Export review**, use **Review JSON** for the findings, **Original case** for the original inputs, or **Save simulation** for the altered inputs. Use the latter two as input to the CLI. Neither the reviewer nor the CLI writes to a wallet or production index.
 
 **What is real?** Both contracts, upgrades, token events, state changes and 12 public receipts are real Stellar Testnet records. The index counter is our controlled simulation in [make_cases.py](tools/make_cases.py). The contracts use valueless units and a deliberately small interface. We never edited a production index or queried a live customer's wallet.
 
@@ -58,21 +78,23 @@ Use the [collector instructions](tools/from_rpc.md) to pin your network, contrac
 
 ## Why include Mainnet?
 
-The [Gravity HITZ issuer report](https://github.com/skyhitz/hitz-gravity/issues/3) and [tolgayayci’s original investigation](https://github.com/stellar/wallet-backend/issues/824) inspired the tool. We collected the underlying Mainnet ledger metadata independently. The reported comparison comes from that historical reproduction. Both later debits reconcile with storage. We did not reconstruct the entire lifetime of the token, establish a current wallet problem or calculate a financial loss.
+The [Gravity HITZ issuer report](https://github.com/skyhitz/hitz-gravity/issues/3) and [tolgayayci’s wallet-backend reproduction](https://github.com/stellar/wallet-backend/issues/824) inspired the tool. We collected the underlying Mainnet ledger metadata independently. The reported balance comes from the earlier wallet-backend reproduction. Both later debits reconcile with storage. We did not reconstruct the entire lifetime of the token, establish a current wallet problem or calculate a financial loss.
 
 Two other Mainnet contracts, SolvBTC and xSolvBTC, provide arithmetic controls across the same 60 ledgers. Eight of 17 holder positions had negative net flows and positive closing balances. All 17 transfers reconciled. No wallet report was supplied. A negative sum alone is insufficient evidence of an index error.
 
 ## Engineering checks
 
 ```sh
+node demo.cjs
 node tools/build.cjs --check
+node tools/build_review.cjs --check
 node engine/recount.test.cjs
 node web/scenarios.test.cjs
 python -m unittest discover -s tools -p test_verify.py
 cargo test --locked --manifest-path contract/Cargo.toml --test upgrade
 ```
 
-Rebuild the standalone HTML with `node tools/build.cjs`. Rust is only needed for contract builds and host tests. See [contract source and instructions](contract/README.md). The [CI workflow](.github/workflows/replay.yml) performs read-only replay and host tests. It never deploys contracts.
+Rebuild the workbench with `node tools/build.cjs` and the three-decision exercise with `node tools/build_review.cjs`. Rust is only needed for contract builds and host tests. See [contract source and instructions](contract/README.md). The [CI workflow](.github/workflows/replay.yml) performs read-only replay and host tests. It never deploys contracts.
 
 ## Optional fresh deployment
 
