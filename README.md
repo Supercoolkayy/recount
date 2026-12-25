@@ -10,6 +10,25 @@ Recount helps wallet engineers and token teams answer that question before a rel
 
 **New to Recount?** [Try Missed payment](https://supercoolkayy.github.io/recount/#missed-payment). The stale wallet says 75 and 25. Stellar says 65 and 35. Both add up to 100. Neither account is negative. Recount flags both accounts and withholds a suggested replacement because an omitted opening credit cannot explain this difference.
 
+## What does Recount catch that a balance check misses?
+
+[Run the comparison in your browser](https://supercoolkayy.github.io/recount/#compare). Pick an edit, inspect all four checks and download the changed case. In three histories we introduced eight changes separately. We counted a pattern once, only if the method caught it in every history.
+
+| Check | Report problems flagged | Evidence problems flagged |
+|---|---:|---:|
+| Negative balance | 2 of 4 | 0 of 4 |
+| Total balance | 3 of 4 | 0 of 4 |
+| Each account’s closing balance | 4 of 4 | 0 of 4 |
+| Recount | 4 of 4 | 3 of 4 |
+
+All four methods check scope and missing accounts. When two payment errors cancel across operations, closing balances still look right. Recount checks each operation against storage. **It misses changes that cancel within a single operation.** None of the three clean controls was flagged. These are controlled edits to two related Testnet histories and one historical Mainnet interval. They measure coverage of these cases only. [Inspect the method and limits](engine/benchmark.md).
+
+## Before an upgrade
+
+Both [HITZ contract versions](integrations/wallet-backend/replay/classification.json) passed the pinned Stellar wallet backend’s SEP-41 function checks. The old version declared `mint_event` and `transfer_event`. The next declared `mint` and `transfer`. A function check alone cannot tell a wallet which events to count. Open [Upstream replay → Records](https://supercoolkayy.github.io/recount/#upstream) to inspect the code change.
+
+Run `python integrations/wallet-backend/replay/classify.py --compare old.wasm candidate.wasm` on your own builds. The checker reads module specifications without executing the supplied contracts. It flags changes for review and never approves a release. [Prerequisites and public reproduction](integrations/wallet-backend/replay/README.md).
+
 ## Reproduce the wallet-backend result
 
 [Open Upstream replay](https://supercoolkayy.github.io/recount/#upstream) and choose **Rebuild index** to see what the opening balance changes. We ran [Stellar’s own SEP-41 processor](https://github.com/stellar/wallet-backend/blob/eea2871d4207b3496fd1d729df3b7bea7a3c9ff5/internal/services/sep41/processor.go) twice on the same 197 historical HITZ ledgers. In one database, the sender started at zero. In the other, the sender started with the amount recorded before the first transfer. The processor wrote its results to PostgreSQL. Recount read the committed balances without supplying the expected closing amounts.
@@ -32,6 +51,10 @@ Run `node integrations/wallet-backend/replay/check.cjs` to check the saved proce
 3. Use **Import file** on the same case to compare the returned report. **Export** shows both the arithmetic decision and the release check.
 
 **A match alone cannot clear a release.** An operator must declare the source, snapshot, capture time, ledger and hash. Recount validates the fields and scope. It cannot authenticate the operator or detect a deliberately mislabeled snapshot. Confirm the origin through your own trusted process. Every example and local rebuild stays blocked.
+
+### Require a trusted signature in GitHub Actions
+
+The [Recount Action](action.yml) verifies an operator’s detached Ed25519 signature over the case and report against an independently approved key and case hash. A signature alone cannot clear a mismatch, gap or missing declaration. The action emits a decision and reason without logging accounts or balances. [Install the release check](engine/SIGNED.md) or run `node engine/signed.test.cjs` with ephemeral keys. This check is separate from the browser’s declaration check. Teams must still trust the signer and choose the right ledger.
 
 ## Follow the missed credit
 
@@ -126,6 +149,8 @@ node demo.cjs
 node tools/build.cjs --check
 node tools/build_review.cjs --check
 node engine/recount.test.cjs
+node engine/benchmark.test.cjs
+node engine/signed.test.cjs
 node web/scenarios.test.cjs
 python -m unittest discover -s tools -p "test_*.py"
 cargo test --locked --manifest-path contract/Cargo.toml --test upgrade
