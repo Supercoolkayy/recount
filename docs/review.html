@@ -1,0 +1,2220 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Recount · Developer review</title>
+<meta name="description" content="Check three Stellar release decisions with real Testnet receipts and a simulated index. No wallet or sign-in required.">
+<style>* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: light;
+  --ink: #1a2a2d;
+  --muted: #5c7075;
+  --hair: #dfe6e5;
+  --paper: #f5f7f6;
+  --green: #087967;
+  --hot: #be4c23;
+  --red: #b43338;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --teal: #0d8173;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.52 Inter,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+a,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-weight: 550;
+  padding: 0;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 3px;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+button:hover,
+a:hover {
+  color: var(--green);
+}
+:focus-visible {
+  outline: 3px solid #e87941;
+  outline-offset: 3px;
+}
+button,
+a.btn {
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+svg {
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+h1 {
+  font-size: clamp(26px, 2.5vw, 34px);
+  letter-spacing: -0.042em;
+}
+h2 {
+  font-size: 19px;
+}
+h3 {
+  font-size: 16px;
+}
+p + p {
+  margin-top: 10px;
+}
+strong,
+b {
+  font-weight: 620;
+}
+small,
+.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.mono,
+code,
+pre {
+  font: 13px/1.55 var(--mono);
+  overflow-wrap: anywhere;
+}
+code {
+  color: #254343;
+  background: #eff3f2;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+pre {
+  white-space: pre-wrap;
+  background: #193034;
+  color: #e4f3f0;
+  padding: 18px;
+  border-radius: 11px;
+}
+header {
+  background: #fff;
+  border-bottom: 1px solid var(--hair);
+}
+.bar,
+.shell {
+  width: min(1396px, 100%);
+  margin: auto;
+  padding: 0 clamp(18px, 3.4vw, 56px);
+}
+.bar,
+.brand,
+nav,
+.headtools,
+.line,
+.btn,
+.primary,
+.iconbtn,
+.status,
+.chip,
+.legend,
+.rowbtn,
+.selectcase,
+.crumb,
+.flat,
+.tabgroup,
+.entry,
+.shortcut {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  height: 72px;
+  gap: 34px;
+}
+.brand {
+  gap: 10px;
+  font-size: 25px;
+  font-weight: 720;
+  letter-spacing: -1.25px;
+  min-width: 224px;
+}
+.headtools {
+  margin-left: auto;
+  gap: 16px;
+}
+nav {
+  align-self: stretch;
+  gap: 28px;
+}
+nav button {
+  color: var(--muted);
+  height: 100%;
+  position: relative;
+}
+nav button[aria-current="page"] {
+  color: var(--ink);
+}
+nav button[aria-current="page"]:after {
+  content: "";
+  height: 3px;
+  background: #1d3939;
+  border-radius: 4px 4px 0 0;
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+}
+.iconbtn {
+  color: var(--ink);
+  padding: 6px;
+  border-radius: 6px;
+}
+.btn,
+.primary,
+.flat {
+  gap: 8px;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.btn,
+.primary {
+  border: 1px solid #d7dfde;
+  background: white;
+  color: var(--ink);
+  padding: 10px 14px;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px #17222208;
+}
+.btn:hover,
+.iconbtn:hover,
+.flat:hover {
+  background: #eff4f3;
+  color: #183e3e;
+}
+.primary {
+  background: #1a3033;
+  color: white;
+  border-color: #1a3033;
+}
+.primary:hover {
+  background: #2e494b;
+  color: white;
+}
+.flat {
+  padding: 7px 6px;
+  color: #456162;
+  border-radius: 6px;
+}
+.line {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tight {
+  gap: 8px;
+  justify-content: flex-start;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: 34px;
+  padding-top: 32px;
+  padding-bottom: 60px;
+}
+.eyebrow {
+  text-transform: uppercase;
+  color: #637679;
+  letter-spacing: 0.095em;
+  font-size: 10.5px;
+  font-weight: 690;
+}
+.library {
+  padding: 4px 0 10px;
+}
+.library h3 {
+  font-size: 17px;
+}
+.counter {
+  color: #4c6364;
+  border: 1px solid #dce4e2;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.category {
+  margin: 24px 0 8px 2px;
+}
+.selectcase {
+  width: 100%;
+  text-align: left;
+  gap: 11px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  padding: 13px 10px;
+  margin: 4px 0;
+  position: relative;
+}
+.selectcase:hover {
+  background: #ebefed;
+}
+.selectcase[aria-current="true"] {
+  background: white;
+  border-color: #cbd7d4;
+  box-shadow: 0 2px 4px #17353208;
+}
+.selectcase[aria-current="true"]:before {
+  position: absolute;
+  content: "";
+  height: 22px;
+  left: -1px;
+  width: 3px;
+  top: calc(50% - 11px);
+  background: #1c3839;
+  border-radius: 0 4px 4px 0;
+}
+.caseicon {
+  background: #e6ecea;
+  width: 33px;
+  height: 33px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: #546d6f;
+}
+.caseicon.warn {
+  background: #ffebe3;
+  color: var(--hot);
+}
+.caseicon.pass {
+  color: #067968;
+  background: #daf2eb;
+}
+.selectcase b,
+.selectcase small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.selectcase b {
+  font-size: 13px;
+  letter-spacing: -0.015em;
+}
+.selectcase small {
+  font-size: 11.5px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+.privacy {
+  border-top: 1px solid #dbe3e0;
+  padding: 19px 1px 0;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.privacy b {
+  color: #405859;
+}
+.privacy p {
+  line-height: 1.65;
+  margin-top: 7px;
+}
+.mobilepicker {
+  display: none;
+}
+.mast {
+  margin: 0 0 21px;
+}
+.crumb {
+  color: var(--muted);
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 9px;
+}
+.crumb strong {
+  color: #435b60;
+}
+.sub {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 9px;
+}
+.pad {
+  padding: 23px 25px;
+}
+.panel {
+  background: white;
+  border: 1px solid var(--hair);
+  border-radius: 15px;
+  box-shadow: 0 2px 3px #13262604;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.tagline {
+  color: #486062;
+  font-size: 12px;
+}
+.status,
+.chip {
+  font-weight: 600;
+  gap: 6px;
+  border-radius: 30px;
+  font-size: 12px;
+  line-height: 1.25;
+  padding: 6px 10px;
+  width: fit-content;
+  white-space: nowrap;
+}
+.chip {
+  font-weight: 500;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.warn {
+  background: #fff0e6;
+  color: #a6441b;
+}
+.pass {
+  background: #dcf5ea;
+  color: #096852;
+}
+.block {
+  background: #ffeaeb;
+  color: #ae303e;
+}
+.neutral {
+  background: #eaf0f2;
+  color: #44606a;
+}
+.headrow {
+  gap: 12px;
+  justify-content: flex-start;
+}
+.subtitle {
+  font-size: 13px;
+  color: var(--muted);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 24px 0 5px;
+}
+.metric {
+  padding: 0 25px;
+  min-width: 0;
+  border-right: 1px solid var(--hair);
+}
+.metric:first-child {
+  padding-left: 0;
+}
+.metric:last-child {
+  border: 0;
+  padding-right: 0;
+}
+.metric small {
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-weight: 620;
+  font-size: clamp(30px, 3.1vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.052em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.value.long {
+  font-size: clamp(17px, 1.5vw, 22px);
+  line-height: 1.45;
+}
+.value span {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+  color: var(--muted);
+}
+.negative {
+  color: var(--hot);
+}
+.good {
+  color: var(--green);
+}
+.bullet {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.bullet.index {
+  background: #e37440;
+  border-radius: 2px;
+}
+.bullet.index.same {
+  background: #475b85;
+}
+.plot {
+  position: relative;
+  margin: 12px 0 3px;
+}
+.graph {
+  display: block;
+  width: 100%;
+  height: 210px;
+  overflow: visible;
+}
+.graph text {
+  font:
+    11.5px "Segoe UI",
+    Arial,
+    sans-serif;
+  fill: #637679;
+}
+.graph .tick {
+  font: 11px var(--mono);
+}
+.graph .active {
+  font-weight: bold;
+  fill: #233438;
+}
+.scenario {
+  margin: 0 0 18px;
+}
+.tabgroup {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 3px;
+  background: #e7eceb;
+  padding: 4px;
+  border-radius: 10px;
+}
+.tabgroup button {
+  padding: 8px 12px;
+  color: #52666a;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 540;
+}
+.tabgroup button[aria-pressed="true"] {
+  background: #fff;
+  color: #172b30;
+  box-shadow: 0 1px 4px #1b3d3317;
+}
+.tabgroup button:not([aria-pressed="true"]):hover {
+  background: #f5f9f8;
+}
+.tabgroup button svg {
+  margin-right: 5px;
+}
+.callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  line-height: 1.5;
+  border-radius: 10px;
+}
+.callout p {
+  font-size: 13px;
+  margin-top: 4px;
+  max-width: 84ch;
+}
+.callout strong {
+  font-size: 14px;
+}
+.callout.warn {
+  background: #fff5ed;
+  color: #7d3c21;
+}
+.callout.pass {
+  background: #eaf8f3;
+  color: #146553;
+}
+.callout > svg {
+  margin-top: 1px;
+}
+.callout button {
+  margin-left: auto;
+  align-self: center;
+}
+.extra {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #6a5d4c;
+  padding: 10px 3px 0;
+}
+.source {
+  margin-top: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.source a {
+  font-weight: 550;
+}
+.headcard {
+  padding: 20px 25px 16px;
+}
+.tablewrap {
+  overflow-x: auto;
+  border-radius: 0 0 15px 15px;
+}
+table {
+  border-collapse: collapse;
+  text-align: left;
+  width: 100%;
+  font-size: 13px;
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 520;
+  background: #f7f9f8;
+}
+th,
+td {
+  border-top: 1px solid #e7eceb;
+  padding: 13px 14px;
+}
+th:first-child,
+td:first-child {
+  padding-left: 25px;
+}
+th:last-child,
+td:last-child {
+  padding-right: 25px;
+}
+td .mono {
+  font-size: 12px;
+}
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.num div {
+  margin-left: auto;
+}
+.rowbtn {
+  gap: 9px;
+  font-size: 13px;
+  text-align: left;
+}
+.rowbtn b,
+.rowbtn small {
+  display: block;
+}
+.rowbtn small {
+  font-size: 11px;
+}
+.selrow {
+  background: #fafcfb;
+}
+.selrow .rowbtn b {
+  color: var(--green);
+}
+.rowbtn .mono {
+  font-weight: 400;
+}
+.bullet.none {
+  border: 1px solid #b8c7c4;
+  background: transparent;
+}
+.entry {
+  gap: 10px;
+}
+.entry small {
+  display: block;
+  margin-top: 2px;
+}
+.entry .caseicon {
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.muted {
+  color: var(--muted);
+}
+.empty {
+  padding: 28px 0;
+  color: #607477;
+}
+.focusselect {
+  font-size: 13px;
+  border: 1px solid #d9e3e2;
+  border-radius: 7px;
+  background: #fff;
+  padding: 7px;
+  color: #445d61;
+  max-width: 100%;
+}
+dialog {
+  color: var(--ink);
+  background: white;
+  border: none;
+  border-radius: 16px;
+  padding: 25px;
+  max-width: min(92vw, 540px);
+  width: 100%;
+  box-shadow: 0 24px 80px #0a202630;
+}
+dialog::backdrop {
+  background: #0a202670;
+  backdrop-filter: blur(3px);
+}
+dialog .line.end {
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+dialog h2 {
+  font-size: 23px;
+}
+dialog input:not([type="file"]),
+dialog textarea {
+  width: 100%;
+  background: white;
+  padding: 12px;
+  border: 1px solid #c8d4d1;
+  border-radius: 8px;
+  display: block;
+  margin: 7px 0 14px;
+}
+dialog label {
+  display: block;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+dialog .hint {
+  padding-top: 7px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.drop {
+  border: 1.5px dashed #a2bcba;
+  text-align: center;
+  border-radius: 12px;
+  background: #f5faf8;
+  padding: 24px 10px;
+  margin-top: 18px;
+  cursor: pointer;
+}
+.drop:hover,
+.drop.over {
+  border-color: var(--green);
+  background: #e9f9f4;
+}
+.drop b,
+.drop small {
+  display: block;
+  margin-top: 8px;
+}
+.error {
+  color: var(--red);
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.toast {
+  background: #173233;
+  color: white;
+  padding: 12px 18px;
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 6px 20px #17222224;
+  border-radius: 10px;
+  z-index: 10;
+}
+.docs {
+  max-width: 92ch;
+}
+.docs p,
+.docs ol,
+.docs ul {
+  margin: 10px 0 12px;
+  color: #465e61;
+  line-height: 1.7;
+}
+.docs li {
+  margin-bottom: 8px;
+}
+.docs h3 {
+  margin: 22px 0 10px;
+}
+.docs h2 {
+  margin-bottom: 12px;
+}
+.keys {
+  margin-top: 14px;
+}
+.keys > div {
+  display: grid;
+  grid-template-columns: 146px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #e5ebe9;
+  padding: 12px 0;
+}
+.keys .mono {
+  font-size: 12px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-top: 14px;
+}
+details .mono {
+  white-space: pre-wrap;
+  max-height: 340px;
+  overflow: auto;
+  background: #f6f8f7;
+  padding: 13px;
+  border-radius: 10px;
+}
+dialog textarea {
+  min-height: 95px;
+  font: 12px/1.45 var(--mono);
+}
+.spacer {
+  margin-top: 14px;
+}
+.help {
+  color: #475d60;
+  background: #edf2f0;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 13px;
+}
+.alert {
+  font-size: 15px;
+  margin-top: 18px;
+}
+.selection {
+  font-weight: 500;
+  font-size: 14px;
+}
+.mobile-only {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .bar,
+  .shell {
+    gap: 23px;
+  }
+  .shell {
+    grid-template-columns: 191px minmax(0, 1fr);
+  }
+  .brand {
+    min-width: 191px;
+  }
+  .selectcase {
+    gap: 8px;
+    padding: 12px 7px;
+  }
+  .tabgroup button {
+    padding: 8px;
+  }
+  .metric {
+    padding: 0 18px;
+  }
+  .pad {
+    padding: 21px;
+  }
+  .value.long {
+    font-size: 16px;
+  }
+  .headcard {
+    padding: 19px 20px 15px;
+  }
+}
+@media (max-width: 960px) {
+  .shell {
+    display: block;
+    padding-top: 20px;
+  }
+  .brand {
+    min-width: auto;
+  }
+  .library {
+    display: none;
+  }
+  .mobilepicker {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .mobilepicker select {
+    max-width: 100%;
+    font-size: 14px;
+  }
+  .bar {
+    gap: 40px;
+  }
+  .value.long {
+    font-size: 18px;
+  }
+}
+@media (max-width: 700px) {
+  .bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 13px;
+    gap: 10px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .brand svg {
+    width: 30px;
+    height: 30px;
+  }
+  .headtools {
+    gap: 7px;
+  }
+  .headtools .primary {
+    padding: 9px 11px;
+  }
+  .bar nav {
+    order: 5;
+    width: 100%;
+    height: 40px;
+    gap: 26px;
+    font-size: 13px;
+  }
+  .shell {
+    padding: 17px 14px 36px;
+  }
+  .mobilepicker {
+    margin-bottom: 16px;
+  }
+  .mobilepicker select {
+    flex: 1;
+    min-width: 0;
+  }
+  .mast {
+    margin-bottom: 16px;
+  }
+  .mast .line:not(.headrow) {
+    gap: 10px;
+  }
+  .mast > .line > .tools {
+    margin-top: 3px;
+  }
+  .headrow {
+    gap: 9px;
+  }
+  .status {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .subtitle {
+    font-size: 12px;
+  }
+  .pad {
+    padding: 17px 14px;
+  }
+  .panel {
+    border-radius: 13px;
+    margin-bottom: 15px;
+  }
+  .scenario {
+    margin-bottom: 14px;
+  }
+  .tabgroup {
+    gap: 2px;
+    width: 100%;
+  }
+  .tabgroup button {
+    flex: 1 0 auto;
+    font-size: 12px;
+    padding: 8px 6px;
+  }
+  .tabgroup button svg {
+    display: none;
+  }
+  .metric {
+    padding: 0 8px;
+  }
+  .metrics {
+    margin-top: 18px;
+    gap: 0;
+  }
+  .value {
+    font-size: 27px;
+    gap: 3px;
+  }
+  .value span {
+    font-size: 10px;
+  }
+  .metric small {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .metrics.longs {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .longs .metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    padding: 0;
+    border: none;
+  }
+  .longs .value {
+    font-size: 16px;
+    justify-content: end;
+    margin: 0;
+    text-align: right;
+  }
+  .longs small {
+    white-space: nowrap;
+  }
+  .callout {
+    padding: 13px;
+    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+  }
+  .callout p {
+    font-size: 12px;
+  }
+  .callout button {
+    grid-column: 2;
+    margin: 4px auto 0 0;
+  }
+  .headcard {
+    padding: 15px 14px;
+  }
+  .headcard h2,
+  h2 {
+    font-size: 16px;
+  }
+  .graph {
+    height: 180px;
+  }
+  th,
+  td {
+    padding: 12px 10px;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 14px;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 14px;
+  }
+  .keys > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .keys small {
+    grid-column: span 2;
+  }
+  .btn,
+  .primary,
+  .flat {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .mobile-only {
+    display: block;
+  }
+  .source {
+    font-size: 11px;
+  }
+  .value.long {
+    font-size: 15px;
+  }
+  .focusselect {
+    font-size: 12px;
+  }
+  .toast {
+    width: max-content;
+    max-width: 90vw;
+  }
+  .crumb {
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+  .docs {
+    font-size: 13px;
+  }
+  .small {
+    font-size: 11px;
+  }
+}
+@media print {
+  header,
+  .scenario,
+  aside,
+  .tools,
+  button,
+  .toast,
+  .mobile-only {
+    display: none !important;
+  }
+  .shell {
+    display: block;
+    padding: 0;
+  }
+  .panel {
+    break-inside: avoid;
+  }
+  .tablewrap {
+    overflow: visible;
+  }
+  body {
+    background: white;
+    font-size: 11pt;
+  }
+  .graph {
+    height: 170px;
+  }
+  th,
+  td {
+    padding: 7px;
+    font-size: 10px;
+  }
+  .value.long {
+    font-size: 15px;
+  }
+}
+
+.bar,main,footer{max-width:820px;margin:auto;padding-left:21px;padding-right:21px}
+.bar{justify-content:space-between;gap:8px}.brand{min-width:0}.panel summary{cursor:pointer;color:var(--green);font-weight:550}#title:focus{outline:none}.bar span{color:#52696a;font-size:13px}
+main{padding-top:34px}.k{margin:12px 0 16px}.flow{display:flex;gap:6px;margin:0 0 24px}.flow b{display:block;flex:1;border-radius:8px;height:5px;background:#dfe7e3}.flow b.on{background:#168171}
+h1{font-size:clamp(26px,5vw,35px)}p{line-height:1.62}.lede{font-size:16px;color:#52696a;margin:12px 0 22px}.panel h2{margin-bottom:14px}
+label{display:block;margin:16px 0 7px;font-weight:600}select,textarea,input[type=text]{display:block;width:100%;color:var(--ink);padding:12px;border:1px solid #c9d6d2;background:white;border-radius:9px}
+textarea{resize:vertical;min-height:82px}#summary{min-height:200px;font:13px/1.6 var(--mono);color:#273e3e;background:#f7faf9}button.primary,button.btn{font-size:14px;padding:12px 17px}.choice{text-align:left;white-space:normal;display:flex;justify-content:flex-start;width:100%;gap:14px;margin:8px 0;font-weight:500}.choice b{display:block;background:#edf2f0;color:#38514e;width:22px;flex-shrink:0;border-radius:5px;text-align:center;font:13px/22px var(--mono)}
+.choice[aria-pressed=true]{background:#e8f6f1;border-color:#087967}.choice[aria-pressed=true] b{color:white;background:#087967}
+.tail{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap;margin-top:19px}footer{padding-top:6px;padding-bottom:35px;font-size:12px;color:var(--muted)}footer a{white-space:nowrap}.tag{font:12px var(--mono);border:1px solid #d5dfda;padding:4px 8px;color:#536e6e;border-radius:6px}
+.minor{font-size:13px;color:var(--muted);margin:10px 0 14px}th,td{padding:10px}th:first-child,td:first-child{padding-left:10px}
+td:last-child,th:last-child{padding-right:10px}td:first-child{font-weight:550}
+.reveal{padding:14px;border-radius:10px;margin-top:12px}.reveal h3{margin-bottom:7px}.reveal p{font-size:14px}.receipts{margin-top:12px}
+.decision{padding:12px 0;border-top:1px solid #e1e8e4}.decision h3{font-size:14px;letter-spacing:0}.decision p{font-size:13px}.decision .chip{margin-bottom:8px}.check{display:flex;gap:9px;font-weight:400;line-height:1.5}.check input{margin-top:3px;min-width:17px;height:17px}
+@media(max-width:560px){.bar,main,footer{padding-left:14px;padding-right:14px}.bar{height:59px}.bar span{font-size:11px}.panel.pad{padding:16px}main{padding-top:20px}.flow{margin-bottom:16px}.lede{font-size:14px}.choice{font-size:13px!important;padding:10px 9px!important}.tail{margin-top:14px}select{font-size:16px}.tag{font-size:10px}td,th{font-size:12px;white-space:normal}.receipts .mono{font-size:11px;overflow-wrap:anywhere}}
+</style></head><body><header><div class="bar"><div class="brand"><svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#182c2e"/><path d="M8 12H22L32 22M8 21H17L25 29" stroke="#ff8458" stroke-width="4.5" stroke-linejoin="round"/></svg>Recount</div><span>Developer review</span></div></header>
+<main id="stage"><noscript>Enable JavaScript to run this local review.</noscript></main>
+<footer>Runs locally. No telemetry. Refresh to clear your answers. &nbsp; <a href="https://supercoolkayy.github.io/recount/" target="_blank" rel="noopener">Full workbench ↗</a></footer>
+<script>/* Recount | Read-only review of a bounded Soroban token history.
+ * The input is an extract, not a cryptographic proof. Re-fetch for independent review.
+ * Uses BigInt throughout. No keys, signing, network calls or write operations here.
+ */
+"use strict";
+const Recount = (() => {
+  const need = (ok, msg) => {
+    if (!ok) throw new Error(msg);
+  };
+  const isHash = (s) => typeof s === "string" && /^[0-9a-f]{64}$/.test(s);
+  const object = (v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v);
+  const variant = (v, key) =>
+    object(v) && Object.hasOwn(v, key) && Object.keys(v).length === 1;
+  const uint32 = (n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
+  const symbol = (v) => typeof v === "string" && /^[A-Za-z0-9_]{1,32}$/.test(v);
+  const supported = ["transfer", "mint", "burn", "clawback"];
+  const blocked = new Set([...supported, "executable_update", "approve"]);
+
+  // Validate standard G and C StrKeys, including the little-endian CRC-16/XMODEM
+  // checksum. This catches typos only. It says nothing about account ownership.
+  function address(s) {
+    if (typeof s !== "string" || !/^[GC][A-Z2-7]{55}$/.test(s)) return false;
+    const bytes = [];
+    let bits = 0,
+      buffer = 0;
+    for (const ch of s) {
+      buffer = (buffer << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(ch);
+      bits += 5;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push((buffer >>> bits) & 255);
+      }
+    }
+    if (bytes[0] !== (s[0] === "G" ? 48 : 16)) return false;
+    let crc = 0;
+    for (const b of bytes.slice(0, 33)) {
+      crc ^= b << 8;
+      for (let i = 0; i < 8; i++)
+        crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+    }
+    return crc === (bytes[33] | (bytes[34] << 8));
+  }
+
+  // Standard JSON.parse accepts the final value for a repeated key. Check keys
+  // on the wire as well, including equivalent escaped spellings. Only raw
+  // integer literals fit the schema. Large token amounts must be strings.
+  function parseJSON(text) {
+    need(
+      typeof text === "string" && text.length <= 16 * 1024 * 1024,
+      "Expected JSON text up to 16 Mi characters",
+    );
+    let result;
+    try {
+      result = JSON.parse(text);
+    } catch {
+      throw Error("Invalid JSON");
+    }
+    const containers = [];
+    const number = /-?[\d.eE+-]+/y;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === "{" || ch === "[") {
+        need(containers.length < 96, "JSON nesting too deep");
+        containers.push(ch === "{" ? new Set() : null);
+      } else if (ch === "}" || ch === "]") containers.pop();
+      else if (ch === '"') {
+        const start = i;
+        while (text[++i] !== '"') if (text[i] === "\\") i++;
+        let next = i + 1;
+        while (next < text.length && /\s/.test(text[next])) next++;
+        if (text[next] === ":") {
+          const key = JSON.parse(text.slice(start, i + 1)),
+            keys = containers.at(-1);
+          need(
+            !["__proto__", "prototype", "constructor"].includes(key),
+            "Disallowed JSON field",
+          );
+          need(!keys.has(key), "Duplicate JSON field");
+          keys.add(key);
+        }
+      } else if (ch === "-" || (ch >= "0" && ch <= "9")) {
+        number.lastIndex = i;
+        const token = number.exec(text)[0];
+        need(
+          /^(?:0|-?[1-9]\d*)$/.test(token) &&
+            Number.isSafeInteger(Number(token)),
+          "Use safe JSON integers and decimal strings for token amounts",
+        );
+        i = number.lastIndex - 1;
+      }
+    }
+    return result;
+  }
+  const unit = (value) => {
+    need(
+      typeof value === "string" && /^(?:0|-?[1-9]\d{0,38})$/.test(value),
+      "Expected a decimal string in raw token units",
+    );
+    const x = BigInt(value);
+    need(x >= -(1n << 127n) && x < 1n << 127n, "Outside signed i128 range");
+    return x;
+  };
+  function display(value, decimals) {
+    need(uint32(decimals) && decimals <= 18, "Unsupported decimals");
+    const n = BigInt(value),
+      sign = n < 0n ? "−" : "";
+    const s = (n < 0n ? -n : n).toString().padStart(decimals + 1, "0");
+    const parts = decimals ? [s.slice(0, -decimals), s.slice(-decimals)] : [s];
+    return (
+      sign +
+      parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") +
+      (parts[1] ? "." + parts[1] : "")
+    );
+  }
+  function rules(p) {
+    const reservedKeys = [
+      "Balance",
+      "Allowance",
+      "ledger_key_contract_instance",
+    ];
+    for (const [items, reserved] of [
+      [p.neutralKeys, reservedKeys],
+      [p.neutralEvents, [...blocked]],
+    ]) {
+      if (items === undefined) continue;
+      need(
+        Array.isArray(items) &&
+          new Set(items).size === items.length &&
+          items.every((k) => symbol(k) && !reserved.includes(k)),
+        "Invalid or unsafe neutral rule",
+      );
+    }
+    if (p.aliases !== undefined) {
+      need(object(p.aliases), "Aliases must be an object");
+      for (const [alias, target] of Object.entries(p.aliases))
+        need(
+          symbol(alias) &&
+            !blocked.has(alias) &&
+            !p.neutralEvents?.includes(alias) &&
+            supported.includes(target),
+          "Invalid or ambiguous event alias",
+        );
+    }
+    if (p.observationOnly !== undefined)
+      need(typeof p.observationOnly === "boolean", "Invalid observation flag");
+    if (p.symbol !== undefined)
+      need(
+        typeof p.symbol === "string" && /^[A-Za-z0-9_.-]{1,32}$/.test(p.symbol),
+        "Invalid token symbol",
+      );
+    if (p.previousVersion !== undefined)
+      need(
+        isHash(p.previousVersion) && p.previousVersion !== p.version,
+        "Invalid previous code version",
+      );
+    need(
+      isHash(p.firstHash) &&
+        isHash(p.lastHash) &&
+        Array.isArray(p.receipts) &&
+        p.receipts.length > 0,
+      "Pin the first and last ledger hashes and the ordered transaction IDs",
+    );
+    need(
+      p.requireSuccessfulReceipts === undefined ||
+        p.requireSuccessfulReceipts === true,
+      "Only successful receipts may be included",
+    );
+  }
+  function capturedAt(text) {
+    need(
+      typeof text === "string" &&
+        /^\d{4}-\d\d-\d\dT([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,9})?(Z|\+00:00)$/.test(
+          text,
+        ),
+      "Expected UTC capture time",
+    );
+    const when = Date.parse(text);
+    need(
+      Number.isFinite(when) &&
+        new Date(when).toISOString().slice(0, 19) === text.slice(0, 19),
+      "Invalid UTC capture date",
+    );
+    return when / 1000;
+  }
+  function checkWindow(data, policy) {
+    need(
+      object(data) && Array.isArray(data.window) && object(policy),
+      "Missing archive window or profile",
+    );
+    rules(policy);
+    need(
+      data.network === policy.network &&
+        ["stellar:pubnet", "stellar:testnet", "local"].includes(policy.network),
+      "Wrong network",
+    );
+    need(
+      address(policy.token) &&
+        policy.token[0] === "C" &&
+        data.token === policy.token,
+      "Wrong token or profile",
+    );
+    need(isHash(policy.version), "A pinned code version is required");
+    need(
+      uint32(policy.start) &&
+        uint32(policy.end) &&
+        policy.end >= policy.start &&
+        policy.start > 0,
+      "Invalid ledger bounds",
+    );
+    need(
+      Number.isInteger(policy.decimals) &&
+        policy.decimals >= 0 &&
+        policy.decimals <= 18,
+      "Unsupported decimals",
+    );
+    need(
+      data.window.length === policy.end - policy.start + 1,
+      "Missing or extra ledger in the requested range",
+    );
+    const txs = new Set(),
+      seenHashes = new Set([data.window[0].prior]);
+    let previous,
+      close = 0;
+    for (let i = 0; i < data.window.length; i++) {
+      const block = data.window[i];
+      need(
+        object(block) && Array.isArray(block.records),
+        "Invalid ledger records",
+      );
+      const ts = block.timestamp;
+      need(
+        (typeof ts === "string" || Number.isSafeInteger(ts)) &&
+          /^[1-9]\d{0,11}$/.test(String(ts)) &&
+          Number(ts) <= 253402300799 &&
+          Number(ts) > close,
+        "Invalid or regressing ledger timestamp",
+      );
+      close = Number(ts);
+      need(
+        block.sequence === policy.start + i &&
+          isHash(block.hash) &&
+          isHash(block.prior),
+        "Ledger gap, invalid hash or wrong order",
+      );
+      if (i)
+        need(
+          block.prior === previous,
+          "Broken link to prior ledger at " + block.sequence,
+        );
+      need(!seenHashes.has(block.hash), "Repeated ledger hash");
+      seenHashes.add(block.hash);
+      previous = block.hash;
+      need(uint32(block.transactions), "Invalid transaction count");
+      let last = -1;
+      for (const r of block.records) {
+        need(
+          object(r) && Array.isArray(r.ops) && r.ops.length > 0,
+          "Missing transaction operations",
+        );
+        need(
+          isHash(r.tx) && !txs.has(r.tx),
+          "Duplicate or invalid transaction",
+        );
+        need(
+          Number.isInteger(r.index) &&
+            r.index > last &&
+            r.index < block.transactions,
+          "Record order or index invalid",
+        );
+        need(r.success === true, "Expected a successful receipt");
+        need(
+          policy.receipts[txs.size] === r.tx,
+          "Unexpected or out-of-order transaction",
+        );
+        last = r.index;
+        txs.add(r.tx);
+      }
+    }
+    need(
+      policy.firstHash === data.window[0].hash,
+      "First ledger outside pinned range",
+    );
+    need(policy.lastHash === previous, "Last ledger outside pinned range");
+    need(
+      txs.size === policy.receipts.length,
+      "Required receipts missing or unexpected",
+    );
+    if (data.fetched !== undefined)
+      need(capturedAt(data.fetched) >= close, "Capture predates final ledger");
+  }
+
+  // The supported profile is deliberately narrow. Never interpret arbitrary keys as balances.
+  function readChanges(op, p, seq, { writes, start }) {
+    const before = new Map(),
+      after = new Map(),
+      code = {};
+    // A prior state must come from the previous observed write, or from
+    // before this interval on first touch. This also detects an omitted
+    // intermediate write that happened to leave the numeric value unchanged.
+    function checkWrite(id, kind, modified) {
+      if (kind === "state") {
+        need(
+          writes.has(id) ? writes.get(id) === modified : modified < start,
+          "Unobserved write or stale pre-state",
+        );
+      } else {
+        if (kind === "created")
+          need(!writes.has(id), "Previously seen balance was recreated");
+        writes.set(id, seq);
+      }
+    }
+    for (const change of op.changes) {
+      need(
+        object(change) && Object.keys(change).length === 1,
+        "Malformed ledger change",
+      );
+      const [kind, entry] = Object.entries(change)[0];
+      need(
+        ["state", "created", "updated"].includes(kind),
+        "Unsupported entry transition",
+      );
+      need(
+        variant(entry?.data, "contract_data") &&
+          object(entry.data.contract_data),
+        "Expected a contract data change",
+      );
+      const d = entry.data.contract_data;
+      need(
+        address(d.contract) && d.contract[0] === "C",
+        "Invalid storage contract",
+      );
+      if (d.contract !== p.token) continue;
+      const modified = entry.last_modified_ledger_seq;
+      need(
+        uint32(modified) &&
+          modified > 0 &&
+          (kind === "state" ? modified <= seq : modified === seq),
+        "Ledger change has an invalid modification sequence",
+      );
+      if (d.key === "ledger_key_contract_instance") {
+        need(
+          kind !== "created" &&
+            d.durability === "persistent" &&
+            variant(d.val, "contract_instance") &&
+            variant(d.val.contract_instance.executable, "wasm"),
+          "Unsupported contract instance",
+        );
+        need(kind === "state" || code.old, "Instance update missing pre-state");
+        checkWrite("instance", kind, modified);
+        const key = kind === "state" ? "old" : "new";
+        need(!code[key], "Multiple code transitions in one operation");
+        code[key] = d.val.contract_instance.executable.wasm;
+        need(isHash(code[key]), "Unsupported executable");
+        continue;
+      }
+      const key = d.key?.vec;
+      need(
+        variant(d.key, "vec") &&
+          Array.isArray(key) &&
+          variant(key[0], "symbol"),
+        "Malformed storage key",
+      );
+      if (p.neutralKeys?.includes(key?.[0]?.symbol)) continue;
+      if (
+        p.observationOnly &&
+        key?.[0]?.symbol === "Allowance" &&
+        d.durability === "temporary" &&
+        key.length === 2 &&
+        key[1].map?.length === 2 &&
+        d.val.map?.length === 2
+      )
+        continue;
+      need(
+        key?.length === 2 &&
+          key[0]?.symbol === "Balance" &&
+          variant(key[1], "address") &&
+          address(key[1].address) &&
+          variant(d.val, "i128") &&
+          d.durability === "persistent",
+        "Unsupported storage layout, review contract adapter",
+      );
+      const a = key[1].address;
+      need(
+        kind !== "updated" || before.has(a),
+        "Balance update missing pre-state",
+      );
+      checkWrite(a, kind, modified);
+      const n = unit(d.val.i128);
+      need(n >= 0n, "Negative storage value outside supported profile");
+      if (kind === "created") {
+        need(!before.has(a), "Conflicting creation");
+        before.set(a, 0n);
+      }
+      const dst = kind === "state" ? before : after;
+      need(!dst.has(a), "Multiple changes to the same key");
+      dst.set(a, n);
+    }
+    for (const a of new Set([...before.keys(), ...after.keys()]))
+      need(before.has(a) && after.has(a), "Incomplete balance pre/post state");
+    return { before, after, code };
+  }
+
+  // For a comparison-only profile, accept a later instance read that has not
+  // changed since before the whole range. A stale or modified record fails closed.
+  function asOfVersion(data, p) {
+    if (!p.observationOnly) return false;
+    need(
+      !p.aliases && !p.previousVersion && !p.neutralKeys && !p.neutralEvents,
+      "This control only supports standard activity without an upgrade",
+    );
+    const w = data.witness;
+    need(
+      uint32(w?.latestLedger) &&
+        w.latestLedger >= p.end &&
+        Array.isArray(w.entries),
+      "Missing recent instance witness",
+    );
+    const records = w.entries.filter(
+      (e) => e.keyJson.contract_data.contract === p.token,
+    );
+    need(records.length === 1, "Missing or duplicate instance record");
+    const r = records[0],
+      key = r.keyJson.contract_data,
+      cd = r.dataJson.contract_data;
+    need(
+      cd.contract === p.token &&
+        key.key === "ledger_key_contract_instance" &&
+        key.key === cd.key &&
+        key.durability === "persistent" &&
+        key.durability === cd.durability,
+      "Wrong instance witness",
+    );
+    need(
+      uint32(r.liveUntilLedgerSeq) &&
+        r.liveUntilLedgerSeq >= w.latestLedger &&
+        uint32(r.lastModifiedLedgerSeq) &&
+        r.lastModifiedLedgerSeq > 0 &&
+        r.lastModifiedLedgerSeq < p.start,
+      "Version not established for this interval",
+    );
+    need(
+      cd.val.contract_instance.executable.wasm === p.version,
+      "Different executable in version witness",
+    );
+    return true;
+  }
+  function operation(op, p, witnessed, seq, history) {
+    need(
+      object(op) &&
+        Array.isArray(op.events) &&
+        Array.isArray(op.changes) &&
+        op.changes.length > 0,
+      "Missing event list or storage evidence",
+    );
+    const { before, after, code } = readChanges(op, p, seq, history);
+    need(
+      !witnessed || !(code.old || code.new),
+      "Version witness conflicts with instance write",
+    );
+    const amounts = new Map(),
+      rows = [],
+      names = [];
+    const add = (a, n) => {
+      need(address(a), "Unsupported participant");
+      amounts.set(a, (amounts.get(a) || 0n) + n);
+    };
+    let upgrade = null;
+    for (const event of op.events) {
+      need(event.contract_id === p.token, "Different token in event");
+      need(
+        event.ext === "v0" &&
+          variant(event.body, "v0") &&
+          Array.isArray(event.body.v0.topics) &&
+          variant(event.body.v0.topics[0], "symbol") &&
+          symbol(event.body.v0.topics[0].symbol),
+        "Malformed event topics",
+      );
+      const { topics, data } = event.body.v0,
+        name = topics[0].symbol;
+      names.push(name);
+      if (name === "executable_update") {
+        need(
+          event.type === "system" &&
+            !upgrade &&
+            topics.length === 3 &&
+            topics
+              .slice(1)
+              .every(
+                (t) =>
+                  variant(t, "vec") &&
+                  Array.isArray(t.vec) &&
+                  t.vec.length === 2 &&
+                  variant(t.vec[0], "symbol") &&
+                  t.vec[0].symbol === "Wasm" &&
+                  variant(t.vec[1], "bytes"),
+              ),
+          "Invalid upgrade record",
+        );
+        upgrade = { from: topics[1].vec[1].bytes, to: topics[2].vec[1].bytes };
+        need(
+          isHash(upgrade.from) &&
+            isHash(upgrade.to) &&
+            upgrade.from !== upgrade.to &&
+            code.old === upgrade.from &&
+            code.new === upgrade.to,
+          "Upgrade and instance records disagree",
+        );
+        continue;
+      }
+      need(event.type === "contract", "Unsupported event type");
+      if (p.neutralEvents?.includes(name)) continue;
+      if (
+        p.observationOnly &&
+        name === "approve" &&
+        topics.length === 3 &&
+        address(topics[1].address) &&
+        address(topics[2].address) &&
+        data.vec?.length === 2 &&
+        unit(data.vec[0].i128) >= 0n &&
+        Number.isInteger(data.vec[1].u32)
+      )
+        continue;
+      const type =
+        p.aliases && Object.hasOwn(p.aliases, name) ? p.aliases[name] : name;
+      need(
+        supported.includes(type),
+        "Unsupported event " + name + " requires a version-specific rule",
+      );
+      need(
+        variant(data, "i128") &&
+          topics.slice(1).every((t) => variant(t, "address")),
+        "Invalid token event data or participants",
+      );
+      const n = unit(data.i128);
+      need(
+        n > 0n && topics.length === (type === "transfer" ? 3 : 2),
+        "Unsupported token event shape",
+      );
+      const from = type === "mint" ? null : topics[1].address;
+      const to =
+        type === "transfer"
+          ? topics[2].address
+          : type === "mint"
+            ? topics[1].address
+            : null;
+      if (type !== "mint") add(from, -n);
+      if (type === "mint" || type === "transfer") add(to, n);
+      rows.push({ type, original: name, amount: String(n), from, to });
+    }
+    if (upgrade)
+      need(
+        !before.size &&
+          !rows.length &&
+          p.version === upgrade.to &&
+          p.previousVersion === upgrade.from,
+        "Mixed upgrade or unexpected version",
+      );
+    else {
+      if (code.old || code.new)
+        need(
+          code.new === p.version && code.old === p.version,
+          "Unexpected code version",
+        );
+      if (before.size || rows.length)
+        need(
+          witnessed || code.old === p.version,
+          "Unverified code version for balance change",
+        );
+    }
+    const deltas = [];
+    for (const holder of new Set([...before.keys(), ...amounts.keys()])) {
+      need(before.has(holder), "Transfer without complete storage evidence");
+      const event = amounts.get(holder) || 0n,
+        actual = after.get(holder) - before.get(holder);
+      deltas.push({
+        holder,
+        prior: String(before.get(holder)),
+        closing: String(after.get(holder)),
+        eventDelta: String(event),
+        storageDelta: String(actual),
+        residual: String(actual - event),
+      });
+    }
+    return { upgrade, events: names, rows, deltas };
+  }
+
+  // A reported closing balance is explicitly supplied, never inferred from a missing observation.
+  // An event sum starting at zero is only a counterfactual unless a source confirms that seed.
+  function examine(data, p, reported = {}) {
+    return replay(data, p, reported, { start: p?.start, writes: new Map() });
+  }
+  function replay(data, p, reported, history) {
+    try {
+      need(object(reported), "Expected reported balances");
+      checkWindow(data, p);
+      const witnessed = asOfVersion(data, p);
+      if (witnessed)
+        need(
+          !Object.keys(reported).length,
+          "Observation profile cannot suggest changes",
+        );
+      let count = 0,
+        seenUpgrade = false,
+        drift = false;
+      const holders = new Map(),
+        timeline = [];
+      for (const block of data.window) {
+        count += block.transactions;
+        for (const t of block.records) {
+          for (const op of t.ops) {
+            const a = operation(op, p, witnessed, block.sequence, history);
+            if (a.upgrade) {
+              need(
+                !seenUpgrade && !holders.size && block.sequence === p.start,
+                "Unexpected upgrade boundary",
+              );
+              seenUpgrade = true;
+            }
+            for (const d of a.deltas) {
+              const h = holders.get(d.holder) || {
+                opening: d.prior,
+                closing: d.prior,
+                eventSum: 0n,
+                firstObserved: block.sequence,
+              };
+              need(
+                h.closing === d.prior,
+                "Discontinuous storage for " + d.holder.slice(0, 8),
+              );
+              h.closing = d.closing;
+              h.eventSum += unit(d.eventDelta);
+              if (unit(d.residual) !== 0n) drift = true;
+              holders.set(d.holder, h);
+            }
+            timeline.push({ ledger: block.sequence, tx: t.tx, ...a });
+          }
+        }
+      }
+      need(!p.previousVersion || seenUpgrade, "Expected upgrade missing");
+      need(holders.size > 0, "No supported holder evidence");
+      for (const key of Object.keys(reported))
+        need(holders.has(key), "Reported holder is outside this replay");
+      let mismatch = false;
+      const accounts = [...holders].map(([holder, h]) => {
+        const { opening, closing, eventSum, firstObserved } = h;
+        const rebuilt = unit(opening) + eventSum;
+        const shown = Object.hasOwn(reported, holder)
+          ? unit(reported[holder])
+          : null;
+        const difference = shown === null ? null : unit(closing) - shown;
+        if (difference !== null && difference !== 0n) mismatch = true;
+        return {
+          holder,
+          firstObserved,
+          opening,
+          closing,
+          fromZero: String(eventSum),
+          replay: String(rebuilt),
+          reported: shown === null ? null : String(shown),
+          difference: difference === null ? null : String(difference),
+        };
+      });
+      const completeReport = Object.keys(reported).length === holders.size;
+      const state = drift
+        ? "DIVERGENCE"
+        : !completeReport
+          ? "NO_COMPLETE_REPORT"
+          : mismatch
+            ? "REVIEW"
+            : "MATCH";
+      for (const h of accounts) {
+        h.finding =
+          state === "DIVERGENCE"
+            ? "CHECK_EVENTS"
+            : h.reported === null
+              ? "NO_REPORTED_VALUE"
+              : h.difference === "0"
+                ? "AGREES"
+                : h.reported === h.fromZero && h.opening !== "0"
+                  ? "CONSISTENT_WITH_ZERO_START"
+                  : "UNEXPLAINED_REPORT_DIFFERENCE";
+      }
+      // A generic discrepancy is an investigation lead. A single unexplained
+      // holder blocks the complete candidate set even if another holder fits.
+      const proposal =
+        state !== "REVIEW" ||
+        accounts.some((h) => h.finding === "UNEXPLAINED_REPORT_DIFFERENCE")
+          ? []
+          : accounts
+              .filter((h) => h.finding === "CONSISTENT_WITH_ZERO_START")
+              .map((h) => ({
+                holder: h.holder,
+                ifReported: h.reported,
+                candidateAtEnd: h.closing,
+                difference: h.difference,
+                finding: h.finding,
+              }));
+      return {
+        state,
+        network: p.network,
+        token: p.token,
+        version: p.version,
+        start: p.start,
+        end: p.end,
+        ledgerCount: data.window.length,
+        transactionsExamined: count,
+        holders: accounts,
+        timeline,
+        proposal,
+        note: "Dry run for touched holders at the end ledger only. Review opening state with the data provider. No changes made.",
+      };
+    } catch (error) {
+      return { state: "INCOMPLETE", reason: error.message, proposal: [] };
+    }
+  }
+  function readStatement(doc, data, profile) {
+    // Require the caller to identify the same closed ledger. Do not compare
+    // balances queried at "latest" to a historical report.
+    need(
+      object(doc) &&
+        typeof doc.source === "string" &&
+        doc.source.trim().length > 0 &&
+        doc.source.length <= 512 &&
+        !/[\x00-\x1f]/.test(doc.source),
+      "Identify the source of the reported totals",
+    );
+    need(
+      doc.network === data.network && doc.network === profile.network,
+      "Wrong report network",
+    );
+    need(
+      doc.token === data.token && doc.token === profile.token,
+      "Wrong report contract",
+    );
+    need(
+      doc.end === profile.end &&
+        doc.end === data.window.at(-1).sequence &&
+        doc.lastHash === profile.lastHash &&
+        doc.lastHash === data.window.at(-1).hash &&
+        isHash(doc.lastHash),
+      "Report must match the final ledger and hash",
+    );
+    need(
+      doc.decimals === profile.decimals && doc.units === "raw",
+      "Specify raw token units and the correct precision",
+    );
+    need(
+      doc.balances &&
+        typeof doc.balances === "object" &&
+        !Array.isArray(doc.balances),
+      "Missing balances object",
+    );
+    for (const [holder, amount] of Object.entries(doc.balances)) {
+      need(address(holder), "Unsupported holder in report");
+      unit(amount);
+    }
+    return doc.balances;
+  }
+  // Optionally carry storage continuity across two adjacent code versions.
+  // This separately checks the earlier interval under its own event rules.
+  function openPrior(early, data, profile, history) {
+    need(
+      object(early) &&
+        early.report === null &&
+        early.opening === undefined &&
+        !early.profile?.observationOnly,
+      "Expected one opening window without a report",
+    );
+    const result = replay(early.data, early.profile, {}, history);
+    need(
+      result.state === "NO_COMPLETE_REPORT",
+      result.reason || "Opening events disagree with storage",
+    );
+    const last = early.data.window.at(-1),
+      first = data.window[0];
+    need(
+      result.end + 1 === profile.start &&
+        last.hash === first.prior &&
+        Number(last.timestamp) < Number(first.timestamp),
+      "Opening interval does not connect to upgrade",
+    );
+    need(
+      result.token === profile.token &&
+        result.network === profile.network &&
+        early.profile.decimals === profile.decimals &&
+        result.version === profile.previousVersion,
+      "Opening contract, network, units or version mismatch",
+    );
+    const receipts = new Set(early.profile.receipts);
+    need(
+      profile.receipts.every((id) => !receipts.has(id)),
+      "Receipt reused across the upgrade",
+    );
+    return result;
+  }
+  function review(bundle) {
+    try {
+      need(
+        object(bundle) &&
+          object(bundle.data) &&
+          object(bundle.profile) &&
+          (bundle.report === null || object(bundle.report)),
+        "Expected a bundle with data, profile and an explicit report or null",
+      );
+      const { data, profile, report } = bundle;
+      need(
+        !profile.observationOnly || report === null,
+        "Observation-only profiles cannot compare reports",
+      );
+      const totals =
+        report === null ? {} : readStatement(report, data, profile);
+      const history = {
+        start: bundle.opening?.profile?.start ?? profile.start,
+        writes: new Map(),
+      };
+      const opening =
+        bundle.opening === undefined
+          ? null
+          : openPrior(bundle.opening, data, profile, history);
+      const result = replay(data, profile, totals, history);
+      if (result.state !== "INCOMPLETE" && opening) {
+        const before = new Map(
+          opening.holders.map((h) => [h.holder, h.closing]),
+        );
+        for (const h of result.holders)
+          need(
+            !before.has(h.holder) || before.get(h.holder) === h.opening,
+            "Balance changed across the upgrade",
+          );
+        result.opening = opening;
+      }
+      if (result.state !== "INCOMPLETE" && report) {
+        const { source, lastHash, decimals, units } = report;
+        result.report = { source, lastHash, decimals, units };
+      }
+      return result;
+    } catch (error) {
+      return { state: "INCOMPLETE", reason: error.message, proposal: [] };
+    }
+  }
+  return { examine, display, readStatement, parseJSON, review };
+})();
+if (typeof module !== "undefined") module.exports = Recount;
+else if (typeof window !== "undefined") window.Recount = Recount;
+</script><script id="cases" type="application/json">{"pair":[{"data":{"token":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","network":"stellar:testnet","window":[{"sequence":6429245,"hash":"bde2bf02cb4a4b03f304d2e9907551fc2f9e171c70c6fc0a8c6c09bf813cccbe","prior":"25145ac865329cf80590966f50f6d3503a9f8808353ab8c72d5510ce0ba3086d","timestamp":"1798169884","transactions":26,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"c66f8555322413602d78e4840d155e4cbfdb3a636a26836f4d94922c92c08c14","index":12,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","type":"system","body":{"v0":{"topics":[{"symbol":"executable_update"},{"vec":[{"symbol":"Wasm"},{"bytes":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"}]},{"vec":[{"symbol":"Wasm"},{"bytes":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"}]}],"data":{"vec":[]}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429244,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":1}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429245,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":2}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}}]}]}]},{"sequence":6429246,"hash":"9f3f00e9849a5e82344ed2e488546f6c4c614134b75e0c5a90bdf703d25fa166","prior":"bde2bf02cb4a4b03f304d2e9907551fc2f9e171c70c6fc0a8c6c09bf813cccbe","timestamp":"1798169889","transactions":31,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"e1682122d578494db15fcca4752299a4d631767888f2a0ddef36d25bd278bc47","index":13,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","type":"contract","body":{"v0":{"topics":[{"symbol":"transfer"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}],"data":{"i128":"25"}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429245,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":2}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429246,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":3}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"state":{"last_modified_ledger_seq":6429244,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"100"}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429246,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"75"}}},"ext":"v0"}},{"created":{"last_modified_ledger_seq":6429246,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}]},"durability":"persistent","val":{"i128":"25"}}},"ext":"v0"}}]}]}]},{"sequence":6429247,"hash":"7c962fe5c375cae651cb964253b1c3c0352945409b94940870890d640e93688c","prior":"9f3f00e9849a5e82344ed2e488546f6c4c614134b75e0c5a90bdf703d25fa166","timestamp":"1798169894","transactions":29,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"83f9eb3aabb54df7379b99841c35854211843406bad37fe300474832a34fb2be","index":16,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","type":"contract","body":{"v0":{"topics":[{"symbol":"transfer"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}],"data":{"i128":"10"}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429246,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":3}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429247,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":4}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"state":{"last_modified_ledger_seq":6429246,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"75"}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429247,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"65"}}},"ext":"v0"}},{"state":{"last_modified_ledger_seq":6429246,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}]},"durability":"persistent","val":{"i128":"25"}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429247,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}]},"durability":"persistent","val":{"i128":"35"}}},"ext":"v0"}}]}]}]}]},"profile":{"token":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","network":"stellar:testnet","symbol":"UNIT","decimals":0,"version":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf","start":6429245,"end":6429247,"firstHash":"bde2bf02cb4a4b03f304d2e9907551fc2f9e171c70c6fc0a8c6c09bf813cccbe","lastHash":"7c962fe5c375cae651cb964253b1c3c0352945409b94940870890d640e93688c","receipts":["c66f8555322413602d78e4840d155e4cbfdb3a636a26836f4d94922c92c08c14","e1682122d578494db15fcca4752299a4d631767888f2a0ddef36d25bd278bc47","83f9eb3aabb54df7379b99841c35854211843406bad37fe300474832a34fb2be"],"previousVersion":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"report":{"token":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","network":"stellar:testnet","end":6429247,"lastHash":"7c962fe5c375cae651cb964253b1c3c0352945409b94940870890d640e93688c","decimals":0,"units":"raw","source":"Recount standard-name index / tools/make_cases.py","balances":{"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D":"-35","GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL":"35"}},"opening":{"data":{"token":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","network":"stellar:testnet","window":[{"sequence":6429244,"hash":"25145ac865329cf80590966f50f6d3503a9f8808353ab8c72d5510ce0ba3086d","prior":"0cf7697b659573c447a53832f8fd6d6b139c49de0dcc526c1a42bf16ca66c387","timestamp":"1798169879","transactions":31,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"81f4da92fbe3e7c6e734140d496d2d6f2a82db104e4203b30f43a92c4fa75d4f","index":19,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","type":"contract","body":{"v0":{"topics":[{"symbol":"mint_event"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}],"data":{"i128":"100"}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429243,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":0}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429244,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":1}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"created":{"last_modified_ledger_seq":6429244,"data":{"contract_data":{"ext":"v0","contract":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"100"}}},"ext":"v0"}}]}]}]}]},"profile":{"token":"CAQVQGGZY7UEXAPHP5FC6A4K6J2G5VQYKCU3BETEKYR2XDQXVHC3B7AZ","network":"stellar:testnet","symbol":"UNIT","decimals":0,"version":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912","start":6429244,"end":6429244,"firstHash":"25145ac865329cf80590966f50f6d3503a9f8808353ab8c72d5510ce0ba3086d","lastHash":"25145ac865329cf80590966f50f6d3503a9f8808353ab8c72d5510ce0ba3086d","receipts":["81f4da92fbe3e7c6e734140d496d2d6f2a82db104e4203b30f43a92c4fa75d4f"],"aliases":{"mint_event":"mint"}},"report":null},"name":"legacy"},{"data":{"token":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","network":"stellar:testnet","window":[{"sequence":6429250,"hash":"d5ab8df889d2ccf50749a19c80bc353eb942b836c25f541d06090f3f7eb4195e","prior":"3e4c92f1043ec41d340bb88cc800892442fc4b441e3cb17db6c9b1f88fd2b464","timestamp":"1798169909","transactions":26,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"a5609cab21321dd6a2b2e021eda24a31eab8e98de5d07f3c868bd034ee81df8d","index":17,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","type":"system","body":{"v0":{"topics":[{"symbol":"executable_update"},{"vec":[{"symbol":"Wasm"},{"bytes":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"}]},{"vec":[{"symbol":"Wasm"},{"bytes":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"}]}],"data":{"vec":[]}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429249,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":1}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429250,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":2}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}}]}]}]},{"sequence":6429251,"hash":"035b38ca9ca8429f9d09f206a1a45913410eecfa05d394aedfc2fad429a303e3","prior":"d5ab8df889d2ccf50749a19c80bc353eb942b836c25f541d06090f3f7eb4195e","timestamp":"1798169914","transactions":36,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"c91a551e63c57ed209e4b131317337de32311c1b6fd1adb6be6a36aeddff72c6","index":24,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","type":"contract","body":{"v0":{"topics":[{"symbol":"transfer"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}],"data":{"i128":"25"}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429250,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":2}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429251,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":3}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"state":{"last_modified_ledger_seq":6429249,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"100"}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429251,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"75"}}},"ext":"v0"}},{"created":{"last_modified_ledger_seq":6429251,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}]},"durability":"persistent","val":{"i128":"25"}}},"ext":"v0"}}]}]}]},{"sequence":6429252,"hash":"855e891665c2fb4aeb740f9d269aac5b60c27f003ceb985979caafe77b0737f7","prior":"035b38ca9ca8429f9d09f206a1a45913410eecfa05d394aedfc2fad429a303e3","timestamp":"1798169919","transactions":48,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"9d2e5aecefa93d0e8d760b08192c9612c023080adc46de35238410c688184c0c","index":39,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","type":"contract","body":{"v0":{"topics":[{"symbol":"transfer"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}],"data":{"i128":"10"}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429251,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":3}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429252,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":4}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"state":{"last_modified_ledger_seq":6429251,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"75"}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429252,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"65"}}},"ext":"v0"}},{"state":{"last_modified_ledger_seq":6429251,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}]},"durability":"persistent","val":{"i128":"25"}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429252,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL"}]},"durability":"persistent","val":{"i128":"35"}}},"ext":"v0"}}]}]}]}]},"profile":{"token":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","network":"stellar:testnet","symbol":"UNIT","decimals":0,"version":"39330652041bb190171c61002c0b4573b1efa5563ce18b2e7a6613b17be0bacf","start":6429250,"end":6429252,"firstHash":"d5ab8df889d2ccf50749a19c80bc353eb942b836c25f541d06090f3f7eb4195e","lastHash":"855e891665c2fb4aeb740f9d269aac5b60c27f003ceb985979caafe77b0737f7","receipts":["a5609cab21321dd6a2b2e021eda24a31eab8e98de5d07f3c868bd034ee81df8d","c91a551e63c57ed209e4b131317337de32311c1b6fd1adb6be6a36aeddff72c6","9d2e5aecefa93d0e8d760b08192c9612c023080adc46de35238410c688184c0c"],"previousVersion":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"report":{"token":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","network":"stellar:testnet","end":6429252,"lastHash":"855e891665c2fb4aeb740f9d269aac5b60c27f003ceb985979caafe77b0737f7","decimals":0,"units":"raw","source":"Recount standard-name index / tools/make_cases.py","balances":{"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D":"65","GCYT7RXGGLCYLD3RY4ISN7IQ7BKR347F2CFUEZBUFFBJOSVFPBFXNPTL":"35"}},"opening":{"data":{"token":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","network":"stellar:testnet","window":[{"sequence":6429249,"hash":"3e4c92f1043ec41d340bb88cc800892442fc4b441e3cb17db6c9b1f88fd2b464","prior":"9c18ff6a99371c12303d3dc87a5a98d10f9d4b8c3916c5bd0925cec00e35a37f","timestamp":"1798169904","transactions":30,"source":"https://soroban-testnet.stellar.org","records":[{"tx":"290e6b9587798024af4128a44ccb189937b9f4c33dc4c63cc46ef243da7f1131","index":17,"success":true,"ops":[{"events":[{"ext":"v0","contract_id":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","type":"contract","body":{"v0":{"topics":[{"symbol":"mint"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}],"data":{"i128":"100"}}}}],"changes":[{"state":{"last_modified_ledger_seq":6429248,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":0}}]}}}},"ext":"v0"}},{"updated":{"last_modified_ledger_seq":6429249,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":"ledger_key_contract_instance","durability":"persistent","val":{"contract_instance":{"executable":{"wasm":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912"},"storage":[{"key":{"symbol":"Admin"},"val":{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}},{"key":{"symbol":"Revision"},"val":{"u32":1}},{"key":{"symbol":"Seeded"},"val":{"bool":true}}]}}}},"ext":"v0"}},{"created":{"last_modified_ledger_seq":6429249,"data":{"contract_data":{"ext":"v0","contract":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","key":{"vec":[{"symbol":"Balance"},{"address":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}]},"durability":"persistent","val":{"i128":"100"}}},"ext":"v0"}}]}]}]}]},"profile":{"token":"CBFI5CFQD7UP6KWK6IDTZNVSAN665HGWYDOCE6GSJA2JHN3FWW4LZZMQ","network":"stellar:testnet","symbol":"UNIT","decimals":0,"version":"585cece055bb50dcccdb3cb7a76526ecd14f0e5f3b82ca39713538ef4377e912","start":6429249,"end":6429249,"firstHash":"3e4c92f1043ec41d340bb88cc800892442fc4b441e3cb17db6c9b1f88fd2b464","lastHash":"3e4c92f1043ec41d340bb88cc800892442fc4b441e3cb17db6c9b1f88fd2b464","receipts":["290e6b9587798024af4128a44ccb189937b9f4c33dc4c63cc46ef243da7f1131"]},"report":null},"name":"standard"}],"admin":"GC5YPFGCHPPED2AKD7SLGVSGMS6J7TEA23MDBWKUM4KXAHOUJM6IBT6D"}</script>
+<script>(function developerReview() {
+  "use strict";
+  const { pair, admin } = Recount.parseJSON(
+    document.getElementById("cases").textContent,
+  );
+  const samples = [
+    "Legacy mint",
+    "Standard mint",
+    "Standard mint · local ledger omission",
+  ].map((name, i) => {
+    const original = pair[i === 0 ? 0 : 1];
+    const bundle = structuredClone(original);
+    if (i === 2) bundle.data.window.splice(1, 1);
+    const result = Recount.review(bundle);
+    const snapshot = Recount.review(original).holders;
+    return { name, bundle, result, snapshot, before: null, after: null };
+  });
+  for (let n = samples.length - 1; n > 0; n--) {
+    const j = Math.floor(Math.random() * (n + 1));
+    [samples[n], samples[j]] = [samples[j], samples[n]];
+  }
+  const actions = [
+    "Pass this balance check",
+    "Investigate the sender’s report",
+    "Investigate the recipient’s report",
+    "Stop and request more evidence",
+    "I’m unsure",
+  ];
+  const outcomes = {
+    REVIEW: [
+      "warn",
+      "Investigate the sender’s index",
+      "The earlier mint_event credited 100. The simulated index skipped it, then counted two debits of 25 and 10. That explains −35. Replay from the verified opening balance and compare with 65 before changing anything.",
+    ],
+    MATCH: [
+      "pass",
+      "The reported balances agree",
+      "The index counted the 100-unit mint and both transfers. The recorded events, contract storage and both simulated reports agree within this window. Other release checks still apply.",
+    ],
+    INCOMPLETE: [
+      "block",
+      "Ask for the missing ledger",
+      "This local exercise removed the middle ledger from the replay. The final balances still agree, but an operation could be missing. Restore the ledger and check again before passing the release.",
+    ],
+  };
+  const el = (id) => document.getElementById(id),
+    stage = el("stage");
+  const start = Date.now();
+  let elapsed;
+  function show(step, label, title, intro, content) {
+    stage.innerHTML = `<div class="flow" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<b class="${step > i ? "on" : ""}"></b>`).join("")}</div><div class="eyebrow k">${label}</div><h1 id="title" tabindex="-1">${title}</h1><p class="lede">${intro}</p>${content}`;
+    el("title").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  function choices(ix) {
+    const item = samples[ix],
+      { bundle: b, snapshot } = item;
+    const event = b.opening.data.window[0].records[0].ops[0].events[0].body.v0;
+    const ledgers = b.data.window
+      .map((w) => w.sequence.toLocaleString("en-US"))
+      .join(" · ");
+    show(
+      ix + 1,
+      `Decision ${ix + 1} / 3 &nbsp; · &nbsp; Stellar Testnet &nbsp; · &nbsp; ~3 min total`,
+      "Would you clear this upgrade?",
+      ix === 0
+        ? "You own the wallet balance check. Make three calls before seeing Recount’s findings. The Stellar receipts are real. The index is simulated and we’ve varied the evidence. No wallet needed."
+        : "Assess this case independently. The index tracks standard event names. The storage snapshot comes from the closing ledger, independently of the supplied replay.",
+      `<section class="panel pad"><div class="line" style="justify-content:space-between;gap:6px;flex-wrap:wrap"><h2 style="margin:0">Closing balances</h2><span class="tag">Ledger ${b.profile.end.toLocaleString("en-US")}</span></div>
+ <div class="tablewrap"><table><thead><tr><th>Holder</th><th>Simulated index</th><th>Storage</th></tr></thead>
+ <tbody>${snapshot.map((h) => `<tr><td>${h.holder === admin ? "Sender" : "Recipient"}</td><td>${b.report.balances[h.holder]}</td><td>${h.closing}</td></tr>`).join("")}</tbody></table></div>
+ <div class="receipts"><p>Before upgrade &nbsp; <code>${event.topics[0].symbol}</code> &nbsp; +${event.data.i128} to sender</p>
+ <p class="minor">Replay window &nbsp; ${b.profile.start.toLocaleString("en-US")} – ${b.profile.end.toLocaleString("en-US")} inclusive<br>Supplied ledgers &nbsp; <span class="mono">${ledgers}</span></p></div>
+ <details><summary>How to read the evidence</summary><p class="minor">The simulated index counts standard event names. Storage values are raw units from a separately retained end snapshot. The replay should cover every ledger within the window. Each check concerns only this token and these two holders.</p><p class="mono">${b.report.token}</p></details></section>
+ <section class="panel pad"><h2>What’s your next step?</h2>${actions.map((s, i) => `<button class="btn choice" id="pick${i}" aria-pressed="${item.before === i}"><b aria-hidden="true">${"ABCDE"[i]}</b>${s}</button>`).join("")}
+ <div class="tail">${ix > 0 ? '<button id="back">← Back</button>' : '<span class="minor">Your calls stay on this device.</span>'}<button id="next" class="primary" ${item.before === null ? "disabled" : ""}>${ix === 2 ? "See Recount’s findings" : "Next case"} →</button></div></section>`,
+    );
+    if (ix > 0) el("back").onclick = () => choices(ix - 1);
+    actions.forEach(
+      (_, i) =>
+        (el("pick" + i).onclick = () => {
+          item.before = i;
+          actions.forEach((_, j) =>
+            el("pick" + j).setAttribute("aria-pressed", String(i === j)),
+          );
+          el("next").disabled = false;
+        }),
+    );
+    el("next").onclick = () => {
+      if (item.before === null) return;
+      if (ix < 2) return choices(ix + 1);
+      elapsed = Math.round((Date.now() - start) / 1000);
+      findings();
+    };
+  }
+  const options = (items, index = -1) =>
+    items
+      .map(
+        (s, i) =>
+          `<option value="${i}" ${index === i ? "selected" : ""}>${s}</option>`,
+      )
+      .join("");
+  function findings() {
+    show(
+      4,
+      "Review &nbsp; · &nbsp; 3 decisions",
+      "Would you change any calls?",
+      "Keep or change each decision below. Disagreement is useful. Recount has no permission to edit the index.",
+      samples
+        .map((item, i) => {
+          const { state } = item.result,
+            [style, title, reason] = outcomes[state];
+          return `<section class="panel pad"><div class="eyebrow">Case ${i + 1} &nbsp; / &nbsp; ${item.name}</div>
+ <p style="margin-top:9px">Your call &nbsp; <b>${actions[item.before]}</b></p>
+ <div class="reveal ${style}"><h3>${state} &nbsp;·&nbsp; ${title}</h3><p>${reason}</p></div>
+ <label for="after${i}">Your decision after review</label><select id="after${i}"><option value="">Keep or change your call…</option>${options(actions, item.after)}</select></section>`;
+        })
+        .join("") +
+        `<div class="tail" style="margin-bottom:25px"><span class="minor" role="status" id="warning"></span><button id="finish" class="primary">Give feedback →</button></div>`,
+    );
+    el("finish").onclick = () => {
+      for (let i = 0; i < 3; i++) {
+        const v = el("after" + i).value;
+        if (v === "") {
+          el("warning").textContent =
+            "Choose your decision for case " + (i + 1) + ".";
+          el("after" + i).focus();
+          return;
+        }
+        samples[i].after = Number(v);
+      }
+      feedback();
+    };
+  }
+  const roles = [
+    "Wallet developer",
+    "Indexer or data engineer",
+    "Soroban contract developer",
+    "Other Stellar developer",
+    "Other reviewer",
+  ];
+  const use = [
+    "I’d try this on a specific upgrade",
+    "I’d use this to investigate an incident",
+    "I need more evidence first",
+    "I already have a better check",
+    "I wouldn’t use this",
+    "Unsure",
+  ];
+  function feedback() {
+    show(
+      5,
+      "Feedback &nbsp; · &nbsp; Final step",
+      "Where would this fail for you?",
+      "Give one concrete criticism, a step you’d replace or a reason you’d skip Recount. A negative result is useful.",
+      `<section class="panel pad"><label for="role" style="margin-top:0">Which role fits best?</label><select id="role"><option value="">Choose a role</option>${options(roles)}</select>
+ <label for="use">Would it fit your workflow?</label><select id="use"><option value="">Choose a response</option>${options(use)}</select>
+ <label for="note">One thing to fix or test</label><textarea id="note" rows="3" maxlength="420" placeholder="Before I would rely on this, I would check…"></textarea>
+ <label for="project">Public project, PR or issue you’ve worked on (optional)</label><input type="text" id="project" maxlength="150" placeholder="A public link or project name">
+ <label class="check"><input type="checkbox" id="quote"> You may quote my criticism anonymously in the hackathon submission.</label>
+ <p class="minor">Use public examples only. Leave out keys, private logs, customer data and confidential balances. Nothing is submitted automatically.</p><div class="tail"><span id="warning" role="status"></span><button id="preview" class="primary">Preview my feedback ↓</button></div></section>
+ <section class="panel pad" id="output" hidden><h2>Review before sharing</h2><textarea id="summary" aria-label="Your feedback" readonly></textarea>
+ <p class="minor">Copy and paste in the thread that brought you here. GitHub comments are public and require sign-in. You can also keep this review private.</p>
+ <div class="tail"><button id="copy" class="primary">Copy feedback</button><a id="thread" href="https://github.com/Supercoolkayy/recount/issues/1" target="_blank" rel="noopener noreferrer">Open GitHub discussion ↗</a></div>
+ <p class="minor" id="copied" role="status"></p>
+ <details><summary>Try an independent case</summary><p class="minor">Have a compatible Soroban upgrade? Follow the <a target="_blank" rel="noopener noreferrer" href="https://github.com/Supercoolkayy/recount/blob/main/tools/from_rpc.md">collector guide</a> and run a comparison locally. Share the expected and observed result. Please keep your data on your device.</p></details></section>`,
+    );
+    const output = el("output");
+    for (const id of ["role", "use", "note", "project", "quote"])
+      el(id).oninput = () => {
+        output.hidden = true;
+        el("warning").textContent = "";
+      };
+    el("preview").onclick = () => {
+      const val = (id) => el(id).value.trim().replace(/\s+/g, " ");
+      for (const id of ["role", "use", "note"])
+        if (!val(id)) {
+          el("warning").textContent =
+            "Please complete your role, workflow and criticism.";
+          el(id).focus();
+          return;
+        }
+      el("summary").value = [
+        "Recount · Testnet review v1 · " + roles[val("role")],
+        val("project") ? "Public work · " + val("project") : "",
+        `First three decisions · ${elapsed}s elapsed in browser`,
+        ...samples.map(
+          (s, i) =>
+            `${i + 1}. ${s.name} (${s.result.state}) · ${actions[s.before]} → ${actions[s.after]}`,
+        ),
+        "Workflow · " + use[val("use")],
+        "Feedback · " + val("note"),
+        "Anonymous quotation in submission · " +
+          (el("quote").checked ? "allowed" : "no"),
+      ]
+        .filter(Boolean)
+        .join("\n");
+      output.hidden = false;
+      el("copied").textContent = "";
+      output.scrollIntoView({ block: "start" });
+      el("summary").focus({ preventScroll: true });
+    };
+    el("copy").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(el("summary").value);
+        el("copied").textContent =
+          "Copied. Paste your review in the original thread to share it.";
+      } catch {
+        el("summary").select();
+        el("copied").textContent =
+          "Text selected. Use your device’s copy command.";
+      }
+    };
+  }
+  choices(0);
+})();
+</script></body></html>
