@@ -55,7 +55,7 @@ For application code use `Recount.review(Recount.parseJSON(text))`. The same sou
 
 Start from original ledger evidence. Generate a blank, scoped request with `node integrations/wallet-backend/request.cjs case.json request.json`. Obtain the balances from one read-only snapshot of the wallet index at the exact closing ledger. Never fill them from Recount's computed balances. An absent row cannot establish zero.
 
-Return a standalone report with the request's network, token, version, end, lastHash, decimals and raw units. A supplied `version` must match the profile. Older reports without a version remain readable. Name the producer in `source` and supply an integer string for each requested address. Fill `report.provenance` as follows.
+Return a standalone report with the request's network, token, version, end, lastHash, decimals and raw units. The release check requires the exact closing code hash in `version`. Older reports without a version remain readable for arithmetic only. Name the producer in `source` and supply an integer string for each requested address. Fill `report.provenance` as follows.
 
 | Field | Operator declaration |
 | --- | --- |

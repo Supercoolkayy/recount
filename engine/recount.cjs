@@ -768,7 +768,7 @@ const Recount = (() => {
   // A declaration in a JSON document is never a signature.
   const simulationName = (value) =>
     typeof value === "string" &&
-    /\b(?:simulat(?:ed|ion|or)|demo|mock|fixture|synthetic)\b|recount standard-name index|make_cases\.py/i.test(
+    /\b(?:simulat(?:ed|ion|or)|demo|mock|fixture|synthetic|isolated[ _-]+replay)\b|recount standard-name index|make_cases\.py/i.test(
       value,
     );
   function simulated(item) {
@@ -781,6 +781,7 @@ const Recount = (() => {
         item.synthetic,
       ].some((v) => v !== undefined && v !== false) ||
         item.simulationNote !== undefined ||
+        item.classification === "explicitly tracked for this test" ||
         (item.scenario !== undefined && item.scenario !== "original") ||
         [item.source, item.kind, item.system, item.snapshot].some(
           simulationName,
@@ -822,6 +823,10 @@ const Recount = (() => {
       need(
         object(a) && a.kind === "operator-export",
         "An operator export with provenance is required.",
+      );
+      need(
+        isHash(report.version) && report.version === profile.version,
+        "The operator export must identify the closing contract code.",
       );
       need(
         label(a.system) && label(a.snapshot),

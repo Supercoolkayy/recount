@@ -612,6 +612,7 @@ test("The wallet CLI rejects a report from another contract and malformed argume
 test("Incomplete, stale or invalid declarations block CI without changing arithmetic", () => {
   for (const change of [
     (b) => delete b.report.provenance,
+    (b) => delete b.report.version,
     (b) => (b.report.provenance = null),
     (b, a) => delete a.kind,
     (b, a) => (a.kind = "balance-export"),
@@ -683,9 +684,30 @@ test("Simulation markers and historical reproductions veto an apparent declarati
   };
   assert.equal(review(b).gate.pass, false);
   b.report.source = "Wallet operator export";
+  b.report.version = b.profile.version;
   assert.equal(review(b).gate.pass, true);
   b.opening.simulation = true;
   assert.equal(review(b).gate.pass, false);
+});
+test("A declaration cannot override a remaining isolated-replay marker", () => {
+  const b = structuredClone(require("../evidence/standard.json"));
+  b.report = structuredClone(
+    require("../integrations/wallet-backend/replay/results.json").cases.standard,
+  );
+  Object.assign(b.report.provenance, complete().report.provenance, {
+    ledger: b.report.end,
+    ledgerHash: b.report.lastHash,
+    capturedAt: new Date(Number(b.data.window.at(-1).timestamp) * 1000).toISOString(),
+  });
+  const marked = structuredClone(b);
+  delete b.report.provenance.classification;
+  marked.report.source = "Wallet operator export";
+  for (const attempt of [b, marked]) {
+    const r = review(attempt);
+    assert.equal(r.state, "MATCH");
+    assert.equal(r.gate.pass, false);
+    assert.match(r.gate.reason, /Simulations/);
+  }
 });
 test("Piped CLI inputs only clear CI with an in-scope operator declaration", () => {
   const { spawnSync } = require("node:child_process");
