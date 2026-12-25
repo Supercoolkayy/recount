@@ -1,0 +1,23 @@
+{
+  "token": "CAUP7NFABXE5TJRL3FKTPMWRLC7IAXYDCTHQRFSCLR5TMGKHOOQO772J",
+  "network": "stellar:pubnet",
+  "version": "f11078394fd06b3992b4274611a7c47809707bdce61254cffa6dd40fcaad364f",
+  "start": 66173371,
+  "end": 66173430,
+  "decimals": 8,
+  "symbol": "xSolvBTC",
+  "firstHash": "9fed356371e28e5434c60032930bd38a79015bcb68278bd9c513125a1c21fb2d",
+  "lastHash": "3a45342929cd7b9271419e876d7429ed16bbd40530ab0eb5edc2e83950ad3e61",
+  "receipts": [
+    "51b0ef9cef9c9be14796a2d88d8b3cc72ab28bbfd1b5c15cc92f0a9338f23e27",
+    "b3739fc30cfd1b8b35b9862119e9e7e45cee118ea2bf63cfed6d04ac2aace409",
+    "c2998e36b659e76e81b10ce74b3249129c75fa1855ee4afa7055f4636f1b7d22",
+    "26d08ff5ac87d713cb4ae373425d047cab14935603754ad1d1429e61cc391539",
+    "a102e9d9dbd180646f72a0904d5f387667974634820aca4d5a7cca4d1cd201da",
+    "25c0d2a788d118774d290563a6a44be80d397745dc2e18f5b3e5b9264566bf0d",
+    "485d7011825c50e51863ff9677517f28836d03e3bb666fde7ef0359606a24c6d",
+    "1bd4e31c851891e08d7e9e1270c4d0f21224feed91c5e081ddc037b1de532f4c"
+  ],
+  "requireSuccessfulReceipts": true,
+  "observationOnly": true
+}
