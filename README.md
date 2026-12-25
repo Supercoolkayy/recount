@@ -17,7 +17,7 @@ Recount helps wallet engineers and token teams answer that question before a rel
 3. Return to the comparison and choose **Rebuild index**. Recount reads the old event under the earlier contract version and replays both payments. The local report now matches storage for both holders. No funds move.
 4. Open **Records** to inspect the original transactions. Choose **Export → Review JSON** for the findings or **Export → Original case** for the rerunnable inputs. After a simulation, **Save changes** downloads the altered case separately.
 
-Choose **Watch video** on the home page for a silent screen walkthrough with captions. For offline playback, keep `docs/walkthrough.mp4` beside `docs/index.html`. The comparison works without the video.
+Choose **Watch video** on the home page for a 48-second walkthrough narrated by Recount’s creator. Captions are visible throughout. For offline playback, keep `docs/walkthrough.mp4` beside `docs/index.html`. The comparison works without the video.
 
 **What is real?** Both contracts, upgrades, token events, state changes and 12 public receipts are Stellar Testnet records. The wallet counter is our simulation in [make_cases.py](tools/make_cases.py). The contracts use valueless units and a deliberately small interface. We never edited a production index or queried a customer’s wallet.
 
